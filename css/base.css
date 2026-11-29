@@ -486,6 +486,13 @@ textarea[disabled] {
 		transition-duration: 0.01ms !important;
 		scroll-behavior: auto !important;
 	}
+
+	/* The rule above gives every property a transition, height included. The
+	 * torrent table resizes these spacer rows as it scrolls: a transition, however
+	 * short, applies the new height a frame late and the list jumps back up. */
+	.stable-virtpad tr {
+		transition: none !important;
+	}
 }
 
 legend {

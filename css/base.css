@@ -478,12 +478,17 @@ textarea[disabled] {
 
 /* Motion only where it reads as feedback; honour reduced-motion. */
 @media (prefers-reduced-motion: reduce) {
+	/* transition: none, not a near-zero duration: transition-property defaults
+	 * to all, so a duration alone would give every property a transition, sizes
+	 * and positions included. A script that sets one and reads the layout back
+	 * (the torrent table's spacer rows, the speed graph, menus, dropdowns) would
+	 * read the old value. */
 	*,
 	*::before,
 	*::after {
 		animation-duration: 0.01ms !important;
 		animation-iteration-count: 1 !important;
-		transition-duration: 0.01ms !important;
+		transition: none !important;
 		scroll-behavior: auto !important;
 	}
 }

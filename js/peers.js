@@ -33,14 +33,16 @@
 		{ ch: "S", kind: "snubbed",   svg: "flag-snubbed",   label: "cqb_peerFlagSnubbed" }
 	];
 
-	/* geoip2 serves its flag gifs from plugins/geoip2/flags/<cc>.gif. The flag is
-	 * relocated out of Address into the Flags column, so it is drawn as a fresh
-	 * element pointed at this base (derived off the theme plugin path, which ends
-	 * in the skin dir) rather than reusing the geoip .stable-icon node. */
+	/* ruTorrent's geoip plugin (or the older third party geoip2) serves its flag
+	 * gifs from plugins/<plugin>/flags/<cc>.gif. The flag is relocated out of
+	 * Address into the Flags column, so it is drawn as a fresh element pointed at
+	 * this base (derived off the theme plugin path, which ends in the skin dir)
+	 * rather than reusing the geoip .stable-icon node. */
 	function flagsBase() {
 		var p = (cqb && cqb.path) || "";
 		var root = p.replace(/plugins\/theme\/.*$/, "");
-		return root + "plugins/geoip2/flags/";
+		var geoip2 = window.thePlugins && thePlugins.isInstalled("geoip2");
+		return root + "plugins/" + (geoip2 ? "geoip2" : "geoip") + "/flags/";
 	}
 	var FLAGS_BASE = flagsBase();
 
@@ -89,7 +91,7 @@
 	}
 
 	/* The framed country flag -- first item in the Flags column (16x12 raster from
-	 * plugins/geoip2/flags, tooltip = country name). */
+	 * plugins/geoip/flags, tooltip = country name). */
 	function makeGeoFlag(cc, name) {
 		var f = document.createElement("span");
 		f.className = "cqb-flag-geo";

@@ -135,7 +135,7 @@
 	var libPromise = null, libMap = null, libData = null;
 	function ensureLib() {
 		if (!libPromise) {
-			libPromise = fetch(PATH + "images/icons/library.json", { credentials: "same-origin" })
+			libPromise = fetch(PATH + "images/icons/library.json?cqb=" + cqb.rev, { credentials: "same-origin" })
 				.then(function (r) { return r.json(); })
 				.then(function (j) {
 					libData = j;
@@ -185,6 +185,13 @@
 		var key = kind + ":" + name;
 		if (detectCache[key]) return detectCache[key];
 		if (!tracklabelsInstalled()) {
+			detectCache[key] = Promise.resolve({ kind: "none" });
+			return detectCache[key];
+		}
+		/* crypto.subtle exists only on HTTPS or localhost: without it a bundled
+		 * PNG cannot be told from an upload, so keep the themed glyph for good
+		 * rather than refetch every 30 s. */
+		if (!(window.crypto && crypto.subtle)) {
 			detectCache[key] = Promise.resolve({ kind: "none" });
 			return detectCache[key];
 		}
@@ -522,11 +529,13 @@
 		picker.state.rovingIndex = idx;
 	}
 
+	var hideTimer = null;
 	function closePicker() {
 		if (!picker) return;
 		picker.backdrop.classList.remove("is-open");
 		var p = picker;
-		setTimeout(function () { p.backdrop.style.display = "none"; }, 160);
+		clearTimeout(hideTimer);
+		hideTimer = setTimeout(function () { p.backdrop.style.display = "none"; }, 160);
 		if (picker.state.lastFocus && picker.state.lastFocus.focus) {
 			try { picker.state.lastFocus.focus(); } catch (e) {}
 		}
@@ -554,7 +563,7 @@
 		st.filtered = filtered;
 		st.rendered = 0;
 		if (!filtered.length) {
-			var empty = el("div", "cqb-grid-empty"); empty.textContent = t("cqb_icons_no_match", "No icons match “{term}”").replace("{term}", term);
+			var empty = el("div", "cqb-grid-empty"); empty.textContent = t("cqb_icons_no_match", "No icons match “{term}”").replace("{term}", function () { return term; });
 			g.appendChild(empty);
 			return;
 		}
@@ -761,7 +770,7 @@
 				closePicker();
 			} else {
 				picker.uploadBtn.disabled = false;
-				if (typeof noty === "function") noty(t("cqb_icons_upload_failed", "Upload failed: {msg}").replace("{msg}", xhr.responseText), "error");
+				if (typeof noty === "function") noty(t("cqb_icons_upload_failed", "Upload failed: {msg}").replace("{msg}", "HTTP " + xhr.status), "error");
 			}
 		};
 		xhr.open("POST", imageUrl(st.kind, st.name));
@@ -926,7 +935,7 @@
 			p.state.cat = "all";
 			p.sub.textContent = (kind === "tracker"
 				? t("cqb_icons_sub_tracker", "Tracker: {name}")
-				: t("cqb_icons_sub_label", "Label: {name}")).replace("{name}", name);
+				: t("cqb_icons_sub_label", "Label: {name}")).replace("{name}", function () { return name; });
 			p.searchInput.value = "";
 			selectTab("icons");
 			renderChips();
@@ -938,6 +947,7 @@
 				p.state.hasUpload = res.kind === "custom";
 				if (p.uploadPanel.hidden === false) selectTab("upload");
 			});
+			clearTimeout(hideTimer);
 			p.backdrop.style.display = "flex";
 			// force reflow then animate in
 			void p.backdrop.offsetWidth;
@@ -955,7 +965,6 @@
 		wireHoverAffordance();
 		// Route the plugin's "Edit icon" context-menu entry to the picker.
 		if (window.theWebUI) theWebUI.showTracklabelsDialog = function (lbl) { openPicker(null, lbl); };
-		if (cqb.onVariant) cqb.onVariant(function () { /* masks follow tokens via CSS; nothing to repaint */ });
 	}
 	if (document.readyState === "loading") {
 		document.addEventListener("DOMContentLoaded", boot);

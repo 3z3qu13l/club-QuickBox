@@ -41,9 +41,10 @@
 	 * The local changelog fetches carry it so an update never serves stale notes. */
 	var REV = cqb.rev || VERSION || "";
 
-	/* The update check reads ONLY this fixed URL. latest is always the shipping
-	 * branch, so a newer index.json there means a newer release is available. */
-	var REMOTE_BASE = "https://raw.githubusercontent.com/QuickBox/club-QuickBox/latest/";
+	/* The update check reads ONLY this fixed URL: swizzin's fork, whose main
+	 * branch is what box update installs, so a newer index.json there means
+	 * box update has a newer release to give. */
+	var REMOTE_BASE = "https://raw.githubusercontent.com/3z3qu13l/club-QuickBox/main/";
 	var REMOTE_INDEX = REMOTE_BASE + "changelogs/index.json";
 	var CACHE_KEY = "cqb-update-check";
 	var DAY = 86400000;
@@ -648,8 +649,7 @@
 			jobUi = { btn: btn, status: status, detail: detail };
 			renderJob();
 		}
-		sec.appendChild(lineWithCmd(t("cqb_wn_update_qb", "QuickBox Pro: run {cmd} as an admin."), "qb update rutorrent -u <username> --theme"));
-		sec.appendChild(lineWithCmd(t("cqb_wn_update_manual", "Manual install: run {cmd} in the theme folder."), "git pull"));
+		sec.appendChild(lineWithCmd(t("cqb_wn_update_manual", "swizzin: run {cmd} as root."), "box update"));
 		var slot = document.createElement("div");
 		slot.className = "cqb-wn-remote";
 		sec.appendChild(slot);

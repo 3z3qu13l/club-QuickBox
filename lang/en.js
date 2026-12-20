@@ -265,8 +265,7 @@ theUILang.cqb_wn_title         = "What's new in club-QuickBox";
 theUILang.cqb_wn_link          = "What's new";
 theUILang.cqb_wn_version       = "club-QuickBox v{version}";
 theUILang.cqb_wn_update        = "Update available: v{version}";
-theUILang.cqb_wn_update_qb     = "QuickBox Pro: run {cmd} as an admin.";
-theUILang.cqb_wn_update_manual = "Manual install: run {cmd} in the theme folder.";
+theUILang.cqb_wn_update_manual = "swizzin: run {cmd} as root.";
 theUILang.cqb_wn_none          = "No release notes yet.";
 theUILang.qbPalHelp            = "Help";
 

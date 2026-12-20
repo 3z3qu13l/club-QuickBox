@@ -10,6 +10,7 @@
  */
 ;(function () {
 	var CELL = 10, GAP = 2, RAD = 2, STRIP_H = 12, STRIP_RAD = 6;
+	var MAX_CANVAS = 32767;    /* browsers refuse a taller canvas and paint nothing */
 	var NIBBLE_BITS = [0, 1, 1, 2, 1, 2, 2, 3, 1, 2, 2, 3, 2, 3, 3, 4];
 
 	var root = document.documentElement;
@@ -86,6 +87,17 @@
 	}
 	function chunksPerCell(d, cells) {
 		return Math.max(1, Math.round((d.tsize || cells) / (cells || 1)));
+	}
+	/* Value of a drawn cell grouping g data cells: mean completion when
+	 * Downloaded, the best availability when Seen. */
+	function groupValue(d, mode, i, g, cells, mx) {
+		var a = i * g, b = Math.min(a + g, cells), sum = 0, best = 0;
+		for (var k = a; k < b; k++) {
+			var v = completionAt(d, mode, k, cells, mx);
+			sum += v;
+			if (v > best) best = v;
+		}
+		return mode ? best : (b > a ? sum / (b - a) : 0);
 	}
 
 	/* ---- DOM ------------------------------------------------------------- */
@@ -208,16 +220,16 @@
 		var col = Math.floor(x / (CELL + GAP)), rowN = Math.floor(y / (CELL + GAP));
 		if (x - col * (CELL + GAP) > CELL || y - rowN * (CELL + GAP) > CELL) { hideTip(); return; }
 		var i = rowN * lay.cols + col;
-		if (col < 0 || col >= lay.cols || i < 0 || i >= lay.cells) { hideTip(); return; }
+		if (col < 0 || col >= lay.cols || i < 0 || i >= lay.shown) { hideTip(); return; }
 		var cpc = lay.cpc;
 		var first = i * cpc, last = Math.min((i + 1) * cpc, state.tsize) - 1;
 		var range = (first >= last)
 			? t("cqb_chunks_one", "Chunk {n}").replace("{n}", fmtInt(first))
 			: t("cqb_chunks_range", "Chunks {a}–{b}").replace("{a}", fmtInt(first)).replace("{b}", fmtInt(last));
-		var pct = Math.round(completionAt(state, state.mode, i, lay.cells, lay.mx) * 100);
+		var val = groupValue(state, state.mode, i, lay.g, lay.cells, lay.mx);
 		var label = state.mode
-			? (range + " · " + t("cqb_chunks_seen_count", "{n}× seen").replace("{n}", (parseInt((state.seen || "").substr(2 * i, 2), 16) || 0)))
-			: (range + " · " + pct + "%");
+			? (range + " · " + t("cqb_chunks_seen_count", "{n}× seen").replace("{n}", Math.round(val * lay.mx)))
+			: (range + " · " + Math.round(val * 100) + "%");
 		var tip = ensureTip();
 		tip.textContent = label;
 		tip.style.display = "block";
@@ -257,30 +269,38 @@
 	function draw() {
 		rafPending = false;
 		if (!ui || !state) return;
+		/* Hidden pane: the ResizeObserver on gridWrap redraws once it is shown. */
+		if (!ui.gridWrap.getClientRects().length) return;
 		var d = state, mode = state.mode;
 		var cells = cellCount(d, mode);
-		if (!cells) { clearCanvases(); return; }
+		if (!cells) { clearCanvases(); ui.note.textContent = ""; return; }
 		var mx = mode ? seenMax(d) : 1;
 		var pal = palette(mode);
-		var cpc = chunksPerCell(d, cells);
 
-		/* grid */
+		/* grid -- several data cells per drawn cell when the rows would not fit */
 		var wrapW = ui.gridWrap.clientWidth || ui.root.clientWidth || 600;
 		var cols = Math.max(1, Math.floor((wrapW + GAP) / (CELL + GAP)));
-		var rows = Math.ceil(cells / cols);
+		var maxRows = Math.max(1, Math.floor((MAX_CANVAS / (window.devicePixelRatio || 1) + GAP) / (CELL + GAP)));
+		var g = Math.max(1, Math.ceil(cells / (cols * maxRows)));
+		var shown = Math.ceil(cells / g);
+		var cpc = chunksPerCell(d, cells) * g;
+		ui.note.textContent = (cpc === 1
+			? t("cqb_chunks_cell_one", "1 cell = {n} chunk")
+			: t("cqb_chunks_cell_many", "1 cell = {n} chunks")).replace("{n}", cpc);
+		var rows = Math.ceil(shown / cols);
 		var gridW = cols * (CELL + GAP) - GAP;
 		var gridH = rows * (CELL + GAP) - GAP;
 		var gctx = setCanvas(ui.grid, gridW, gridH);
 		var i, comp;
-		for (i = 0; i < cells; i++) {
+		for (i = 0; i < shown; i++) {
 			var col = i % cols, rowN = Math.floor(i / cols);
 			var x = col * (CELL + GAP), y = rowN * (CELL + GAP);
-			comp = completionAt(d, mode, i, cells, mx);
+			comp = groupValue(d, mode, i, g, cells, mx);
 			gctx.fillStyle = comp <= 0 ? rgba(pal.empty, 1) : rgba(pal.fill, fillAlpha(comp));
 			roundRect(gctx, x, y, CELL, CELL, RAD);
 			gctx.fill();
 		}
-		ui.grid._lay = { cols: cols, cells: cells, cpc: cpc, mx: mx };
+		ui.grid._lay = { cols: cols, cells: cells, shown: shown, g: g, cpc: cpc, mx: mx };
 
 		/* overview strip -- match the grid's content width, not the padded root
 		 * (root.clientWidth includes the #qb-chunks padding and would overflow). */
@@ -305,6 +325,7 @@
 			var seen = 0, n = cells; for (var j = 0; j < n; j++) if (parseInt(d.seen.substr(2 * j, 2), 16)) seen++;
 			return n ? seen / n * 100 : 0;
 		})())) : doneValue();
+		if (donePct == null) donePct = Math.round(groupValue(d, 0, 0, cells, cells, 1) * 100);
 		var a11y = mode
 			? t("cqb_chunks_a11y_seen", "Chunk availability map: {pct}% of groups seen, {n} chunks")
 			: t("cqb_chunks_a11y_done", "Chunk completion map: {pct}% complete, {n} chunks");
@@ -323,10 +344,6 @@
 		var cells = cellCount(d, mode);
 		ui.cCount.textContent = fmtInt(d.tsize);
 		ui.cSize.textContent = fmtSize(d.size);
-		var cpc = chunksPerCell(d, cells);
-		ui.note.textContent = (cpc === 1
-			? t("cqb_chunks_cell_one", "1 cell = {n} chunk")
-			: t("cqb_chunks_cell_many", "1 cell = {n} chunks")).replace("{n}", cpc);
 		if (mode) {
 			var seen = 0, n = cells, j;
 			for (j = 0; j < n; j++) if (parseInt((d.seen || "").substr(2 * j, 2), 16)) seen++;

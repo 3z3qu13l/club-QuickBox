@@ -115,8 +115,6 @@
 	/* window.cqb.rail -- the single source of truth; the top-bar toggle calls
 	 * toggle(), lazily, so load order between the two modules never matters. */
 	cqb.rail = {
-		isCollapsed: function () { return collapsed; },
-		set: function (v) { apply(v, true); },
 		toggle: function () { apply(!collapsed, true); }
 	};
 

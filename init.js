@@ -52,8 +52,15 @@
 	function cssDone() {
 		if (--remaining <= 0) clearHold();
 	}
+	/* Not core injectCSS: it sets no onerror, so one failed sheet held the shell
+	 * until the safety timer. */
 	CSS_MODULES.forEach(function (name) {
-		injectCSS(plugin.path + "css/" + name + ".css?cqb=" + CQB_REV, cssDone);
+		var lk = document.createElement("link");
+		lk.rel = "stylesheet";
+		lk.onload = cssDone;
+		lk.onerror = cssDone;
+		lk.href = plugin.path + "css/" + name + ".css?cqb=" + CQB_REV;
+		(document.head || root).appendChild(lk);
 	});
 
 	/* ============================================================
@@ -290,19 +297,12 @@
 		 * key its own same-origin fetches (e.g. the changelog files) the same way
 		 * the loader keys CSS/JS, and an update never serves a stale file. */
 		rev: CQB_REV,
-		/* Return a mask <span> that tints the named SVG glyph with --qb-icon.
-		 * Size/color come from inline style so it works without a stylesheet. */
-		icon: function (name) {
-			var s = document.createElement("span");
-			s.className = "cqb-icon";
-			s.style.cssText =
-				"display:inline-block;width:18px;height:18px;flex:none;" +
-				"background-color:var(--qb-icon);" +
-				"-webkit-mask:center/contain no-repeat;mask:center/contain no-repeat;";
-			var u = "url(" + cqb.path + "images/icons/" + name + ".svg)";
-			s.style.webkitMaskImage = u;
-			s.style.maskImage = u;
-			return s;
+		/* Append ctrl to parent, with the custom trigger select.js put after a
+		 * <select> when it ran first, so the enhanced control moves whole. */
+		appendControl: function (parent, ctrl) {
+			var trig = ctrl.nextElementSibling;
+			parent.appendChild(ctrl);
+			if (ctrl.tagName === "SELECT" && trig && trig.classList.contains("cqb-select-trigger")) parent.appendChild(trig);
 		},
 		/* Mark an element for the one shared custom tooltip. Never a native
 		 * title= (that bypasses theme styling); the delegated listeners below
@@ -570,17 +570,15 @@
 		if (typeof themeOnLangLoaded === "function") themeOnLangLoaded.call(this);
 		if (document.getElementById("qb.variant")) return;
 		var current = storedOverride();
-		var opts = "";
-		["auto", "spectre", "smoked", "reel", "defaulted"].forEach(function (val) {
-			opts += '<option value="' + val + '"' + (current === val ? " selected" : "") +
-				">" + (theUILang[VARIANT_LABELS[val]] || VARIANT_LABEL_FALLBACK[val]) + "</option>";
+		var opts = ["auto", "spectre", "smoked", "reel", "defaulted"].map(function (val) {
+			return $("<option>").val(val).text(theUILang[VARIANT_LABELS[val]] || VARIANT_LABEL_FALLBACK[val]).prop("selected", current === val);
 		});
 		$($$("webui.theme")).closest("div").after(
 			$("<div>").addClass("col-6 col-md-3").append(
 				$("<label>").attr({ for: "qb.variant" }).text(theUILang.qbAppearance + ": ")
 			),
 			$("<div>").addClass("col-6 col-md-3").append(
-				$("<select>").attr({ id: "qb.variant" }).html(opts).on("change", function () {
+				$("<select>").attr({ id: "qb.variant" }).append(opts).on("change", function () {
 					cqb.setVariant(this.value);
 				})
 			)

@@ -78,13 +78,12 @@
 
 	var navEl = null, pagesEl = null, navObs = null, pagesObs = null, syncing = false;
 
-	/* A mask glyph span whose size and color come from CSS (unlike cqb.icon,
-	 * which inlines an 18px size and --qb-icon fill and so cannot take the
-	 * per-context sizing or the active-row recolor this surface needs). */
+	/* A mask glyph span whose size and color come from CSS, so it takes the
+	 * per-context sizing and the active-row recolor this surface needs. */
 	function mkIcon(name) {
 		var s = document.createElement("span");
 		s.className = "cqb-icon";
-		var u = "url(" + (cqb.path || "") + "images/icons/" + name + ".svg)";
+		var u = "url(" + (cqb.path || "") + "images/icons/" + name + ".svg?cqb=" + cqb.rev + ")";
 		s.style.webkitMaskImage = u;
 		s.style.maskImage = u;
 		s.style.webkitMaskRepeat = s.style.maskRepeat = "no-repeat";
@@ -237,7 +236,7 @@
 		tile.appendChild(lab);
 		var wrap = document.createElement("div");
 		wrap.className = "cqb-control";
-		wrap.appendChild(ctrl);
+		cqb.appendControl(wrap, ctrl);
 		if (opts.unit) {
 			wrap.classList.add("cqb-has-unit");
 			var u = document.createElement("span");
@@ -274,10 +273,10 @@
 			var g = document.createElement("div");
 			g.className = "cqb-input-group";
 			g.dataset.cqbBrowse = id;
-			g.appendChild(ctrl);
+			cqb.appendControl(g, ctrl);
 			w.appendChild(g);
 		} else {
-			w.appendChild(ctrl);
+			cqb.appendControl(w, ctrl);
 		}
 		if (opts.help) w.appendChild(helpLine(opts.help));
 		return w;
@@ -360,7 +359,7 @@
 	function acctCell(ctrl, cls) {
 		var td = document.createElement("td");
 		if (cls) td.className = cls;
-		if (ctrl) td.appendChild(ctrl);
+		if (ctrl) cqb.appendControl(td, ctrl);
 		return td;
 	}
 
@@ -427,7 +426,7 @@
 		tile.appendChild(key);
 		var wrap = document.createElement("div");
 		wrap.className = "cqb-control";
-		wrap.appendChild(ctrl);
+		cqb.appendControl(wrap, ctrl);
 		if (spec.unit) {
 			wrap.classList.add("cqb-has-unit");
 			var u = document.createElement("span");
@@ -533,9 +532,9 @@
 				var login = fs.querySelector('input[type="text"]');
 				var pass = fs.querySelector('input[type="password"]');
 				if (en) en.setAttribute("aria-label", name + " " + L("cqb_enabled", "Enabled"));
-				if (login) login.setAttribute("aria-label", L("cqb_acct_login", "{name} login").replace("{name}", name));
-				if (pass) pass.setAttribute("aria-label", L("cqb_acct_password", "{name} password").replace("{name}", name));
-				if (auto) auto.setAttribute("aria-label", L("cqb_acct_autologin", "{name} autologin").replace("{name}", name));
+				if (login) login.setAttribute("aria-label", L("cqb_acct_login", "{name} login").replace("{name}", function () { return name; }));
+				if (pass) pass.setAttribute("aria-label", L("cqb_acct_password", "{name} password").replace("{name}", function () { return name; }));
+				if (auto) auto.setAttribute("aria-label", L("cqb_acct_autologin", "{name} autologin").replace("{name}", function () { return name; }));
 				if (login) login.placeholder = "—";
 				if (pass) pass.placeholder = "—";
 				var on = !!(en && en.checked);

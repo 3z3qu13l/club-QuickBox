@@ -605,7 +605,7 @@
 		}, true);
 	}
 
-	/* "QuickBox Pro: run <cmd> ..." with the command as inline code, from a
+	/* "swizzin: run <cmd> ..." with the command as inline code, from a
 	 * translatable template split on {cmd}. */
 	function lineWithCmd(template, cmd) {
 		var p = document.createElement("p");

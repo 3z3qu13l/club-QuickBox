@@ -13,7 +13,7 @@
 #
 # Version base: the highest vX.Y.Z tag reachable from HEAD. Bump from the commit
 # subjects since it: feat -> minor; fix/perf/refactor -> patch; a `!` subject or
-# a BREAKING CHANGE body -> major; docs/chore/test/style/ci only -> nothing to
+# a BREAKING CHANGE body -> major; docs/chore/test/style/ci/build/revert only -> nothing to
 # release (refused unless --version). The changelog range is that same tag, or
 # --since when the reachable tag predates the line being released. Bot release
 # commits, stamp-only commits and merges never drive a bump or reach a changelog.
@@ -30,9 +30,14 @@ while [ $# -gt 0 ]; do
 	case "$1" in
 		--dry-run) dry_run=1 ;;
 		--ci) ci=1 ;;
-		--version) version_override="${2:-}"; shift ;;
-		--since) since_ref="${2:-}"; shift ;;
-		--highlights) highlights_file="${2:-}"; shift ;;
+		--version|--since|--highlights)
+			[ $# -ge 2 ] && [ -n "$2" ] || { echo "usage: $1 needs a value (see --help)" >&2; exit 2; }
+			case "$1" in
+				--version) version_override=$2 ;;
+				--since) since_ref=$2 ;;
+				--highlights) highlights_file=$2 ;;
+			esac
+			shift ;;
 		--selftest) do_selftest=1 ;;
 		-h|--help) sed -nE 's/^# ?//p' "$0" | sed -n '1,20p'; exit 0 ;;
 		*) echo "unknown argument: $1" >&2; exit 2 ;;
@@ -198,19 +203,25 @@ gen_aggregate() { # <repo>
 	)
 }
 
+# Rewrite <file> through a filter command: sed -i takes different arguments on GNU and BSD.
+rewrite() { # <file> <command...>
+	local f=$1; shift
+	"$@" < "$f" > "$f.tmp" && mv -- "$f.tmp" "$f"
+}
+
 write_plugin_info_version() { # <repo> <ver>
 	local r=$1 ver=$2
 	grep -qE '^version:' "$r/plugin.info" || die "plugin.info has no version: line"
-	sed -i -E "s/^version:.*/version: $ver/" "$r/plugin.info"
+	rewrite "$r/plugin.info" sed -E "s/^version:.*/version: $ver/"
 }
 
 write_init_version() { # <repo> <ver>
 	local r=$1 ver=$2
 	if grep -qE '^[[:space:]]*var CQB_VERSION = "[^"]*";' "$r/init.js"; then
-		sed -i -E "s/^([[:space:]]*var CQB_VERSION = \")[^\"]*(\";)/\1$ver\2/" "$r/init.js"
+		rewrite "$r/init.js" sed -E "s/^([[:space:]]*var CQB_VERSION = \")[^\"]*(\";)/\1$ver\2/"
 	else
 		grep -qE '^[[:space:]]*var CQB_REV = "[^"]*";' "$r/init.js" || die "init.js has no CQB_REV line to anchor CQB_VERSION"
-		sed -i -E "/^[[:space:]]*var CQB_REV = \"[^\"]*\";/a\\	var CQB_VERSION = \"$ver\";" "$r/init.js"
+		rewrite "$r/init.js" awk -v line="	var CQB_VERSION = \"$ver\";" '{ print } /^[[:space:]]*var CQB_REV = "[^"]*";/ { print line }'
 	fi
 }
 
@@ -231,7 +242,7 @@ run_release() {
 		kind=$(bump_kind "$repo" "$range")
 		if [ "$kind" = none ]; then
 			if [ "$ci" = 1 ]; then echo "nothing to release: no shipping feat/fix/perf/refactor commits since v$base_ver"; exit 3; fi
-			die "nothing to release: only docs/chore/test/style/ci or tooling-only commits since v$base_ver (pass --version to override)"
+			die "nothing to release: only docs/chore/test/style/ci/build/revert or tooling-only commits since v$base_ver (pass --version to override)"
 		fi
 		new_ver=$(apply_bump "$base_ver" "$kind")
 	fi
@@ -293,7 +304,7 @@ selftest() {
 		if [ "$ec" != 0 ]; then echo "selftest $2: PASS (refused)"; else echo "selftest $2: FAIL (did not refuse)"; fail=1; fi
 	}
 	ci_expect() { # <dir> <expected-version> <label>
-		local out rc got; out=$(CLUB_QB_REPO="$tmp/$1" bash "$self" --ci 2>/dev/null); rc=$?
+		local out rc=0 got; out=$(CLUB_QB_REPO="$tmp/$1" bash "$self" --ci 2>/dev/null) || rc=$?
 		got=$(printf '%s' "$out" | sed -nE 's/^ci-version=//p')
 		if [ "$rc" = 0 ] && [ "$got" = "$2" ]; then echo "selftest $3: PASS ($got)"; else echo "selftest $3: FAIL (rc=$rc got '$got' want '$2')"; fail=1; fi
 	}

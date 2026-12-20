@@ -18,7 +18,8 @@ default_root=$(dirname -- "$self_dir")
 self="$self_dir/$(basename -- "$0")"
 repo_root() { printf '%s' "${CLUB_QB_REPO:-$default_root}"; }
 
-CONV='^(feat|fix|perf|refactor|docs|chore|test|style)(\([a-z0-9._-]+\))?!?: .+'
+# Same types as release.sh; `Revert "..."` is the subject git revert writes.
+CONV='^((feat|fix|perf|refactor|docs|chore|test|style|ci|build|revert)(\([A-Za-z0-9._/-]+\))?!?: .+|Revert ".+")$'
 is_semver() { printf '%s' "$1" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$'; }
 # Highest of two SemVers, by version sort.
 higher() { printf '%s\n%s\n' "$1" "$2" | sort -V | tail -1; }
@@ -88,12 +89,16 @@ selftest() {
 	git -C "$d" init -q; git -C "$d" config user.email t@t; git -C "$d" config user.name t
 	echo 0 > "$d/f"; git -C "$d" add -A; git -C "$d" commit -qm 'chore: seed'
 	base=$(git -C "$d" rev-parse HEAD)
-	for s in 'feat(topbar): add x' 'fix: y' 'refactor(core)!: drop z' 'docs(readme): note' 'chore(release): v1.2.3'; do
+	for s in 'feat(topbar): add x' 'fix: y' 'refactor(core)!: drop z' 'docs(readme): note' 'chore(release): v1.2.3' \
+		'ci: pin node' 'build(deps/npm): bump' 'revert: undo y' 'Revert "fix: y"' 'fix(UI.v2): z'; do
 		echo "$s" > "$d/f"; git -C "$d" add -A; git -C "$d" commit -qm "$s"
 	done
 	LBL="messages-good-conventional"; ok msg "$d" "$base..HEAD"
 	echo bad > "$d/f"; git -C "$d" add -A; git -C "$d" commit -qm 'updated some stuff'
 	LBL="messages-bad-subject-rejected"; no msg "$d" "$base..HEAD"
+	bad2=$(git -C "$d" rev-parse HEAD)
+	echo bad2 > "$d/f"; git -C "$d" add -A; git -C "$d" commit -qm 'feature(x): unknown type'
+	LBL="messages-unknown-type-rejected"; no msg "$d" "$bad2..HEAD"
 	# breaking via ! is accepted; breaking via body keeps a conventional subject
 	git -C "$d" init -q "$d/b"; git -C "$d/b" config user.email t@t; git -C "$d/b" config user.name t
 	echo 0 > "$d/b/f"; git -C "$d/b" add -A; git -C "$d/b" commit -qm 'chore: seed'

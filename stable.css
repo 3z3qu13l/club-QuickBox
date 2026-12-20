@@ -185,8 +185,6 @@
  * Column drag ghost + separator (token chrome, no raster)
  * ============================================================ */
 .stable-move-header,
-.gecko .stable-move-header,
-.ie .stable-move-header,
 .webkit .stable-move-header {
 	background: var(--qb-surface-3);
 	border: 1px solid var(--qb-primary);

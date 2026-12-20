@@ -89,7 +89,7 @@
 	function maskSpan(name) {
 		var s = document.createElement("span");
 		s.className = "cqb-icon";
-		var u = "url(" + (cqb && cqb.path ? cqb.path : "") + "images/icons/" + name + ".svg)";
+		var u = "url(" + (cqb && cqb.path ? cqb.path : "") + "images/icons/" + name + ".svg?cqb=" + (cqb && cqb.rev || "") + ")";
 		s.style.webkitMaskImage = u;
 		s.style.maskImage = u;
 		return s;
@@ -119,6 +119,8 @@
 	 * path/hash/url survives at any card width. The full value goes to the
 	 * shared tooltip. */
 	function setMidTrunc(container, full, headRatio) {
+		if (container.__cqbFull === full) return;
+		container.__cqbFull = full;
 		container.textContent = "";
 		if (full == null || full === "") {
 			container.textContent = "—";
@@ -195,7 +197,7 @@
 	 * ---------------------------------------------------------- */
 	var ov = null;              /* references to the widgets we update live */
 	var lastDID = null;
-	var SPARK_MAX = 30;         /* ~60s of samples at the 2.5s refresh */
+	var SPARK_MAX = 24;         /* ~60s of samples at the 2.5s default refresh */
 	var sparkDown = [];
 	var sparkUp = [];
 	var RING_R = 38;            /* ring radius; circumference below */
@@ -474,7 +476,6 @@
 		if (n.indexOf("Paused") !== -1) return "paused";
 		if (n.indexOf("Down") !== -1) return "downloading";
 		if (n.indexOf("Up") !== -1 || n.indexOf("Completed") !== -1) return "seeding";
-		if (n.indexOf("Incompleted") !== -1) return "stopped";
 		return "stopped";
 	}
 
@@ -502,7 +503,7 @@
 		return unannounced ? "updating" : "";
 	}
 
-	function renderGeneral() {
+	function renderGeneral(sample) {
 		try {
 			if (!ov || !window.theWebUI) return;
 			var dID = theWebUI.dID;
@@ -510,6 +511,13 @@
 			var d = theWebUI.torrents[dID];
 
 			if (dID !== lastDID) { sparkDown = []; sparkUp = []; lastDID = dID; }
+			if (sample) {
+				sparkDown.push(Math.max(0, d.dl || 0));
+				sparkUp.push(Math.max(0, d.ul || 0));
+				if (sparkDown.length > SPARK_MAX) sparkDown.shift();
+				if (sparkUp.length > SPARK_MAX) sparkUp.shift();
+			}
+			if (currentTab !== "gcont") return;
 
 			/* Completion ring */
 			var pct = Math.max(0, Math.min(100, (d.done || 0) / 10));
@@ -536,10 +544,6 @@
 			/* Live speeds + 60s sparklines */
 			ov.spDownNum.textContent = fmtSpeed(d.dl);
 			ov.spUpNum.textContent = fmtSpeed(d.ul);
-			sparkDown.push(Math.max(0, d.dl || 0));
-			sparkUp.push(Math.max(0, d.ul || 0));
-			if (sparkDown.length > SPARK_MAX) sparkDown.shift();
-			if (sparkUp.length > SPARK_MAX) sparkUp.shift();
 			var dPts = sparkPoints(sparkDown, 84, 26);
 			var uPts = sparkPoints(sparkUp, 84, 26);
 			ov.spDownLine.setAttribute("points", dPts);
@@ -621,12 +625,17 @@
 			setMidTrunc(ov.hashVal, (dID || "").substring(0, 40).toUpperCase(), 0.5);
 			var cmtSrc = document.getElementById("cmt");
 			var cmtTxt = cmtSrc ? (cmtSrc.textContent || "").trim() : "";
+			if (ov.cmtVal.__cqbFull === cmtTxt) return;
+			ov.cmtVal.__cqbFull = cmtTxt;
 			if (cmtTxt) {
 				ov.cmtVal.textContent = "";
 				ov.cmtVal.classList.remove("cqb-muted");
-				var cl = cmtSrc.cloneNode(true);
-				cl.removeAttribute("id");
-				ov.cmtVal.appendChild(cl);
+				/* Rebuilt from text, not cloned: only http(s) links become markup. */
+				if (typeof window.linkifyToNodes === "function") {
+					linkifyToNodes(cmtTxt).forEach(function (n) { ov.cmtVal.appendChild(n); });
+				} else {
+					ov.cmtVal.textContent = cmtTxt;
+				}
 			} else {
 				ov.cmtVal.textContent = t("cqb_det_no_comment", "No comment");
 				ov.cmtVal.classList.add("cqb-muted");
@@ -666,7 +675,7 @@
 				if (typeof updateDetails === "function") {
 					theWebUI.updateDetails = function () {
 						var r = updateDetails.apply(this, arguments);
-						renderGeneral();
+						renderGeneral(true);
 						return r;
 					};
 				}
@@ -674,7 +683,7 @@
 			}
 			currentTab = resolveActiveTab();
 			refreshEmpty();
-			renderGeneral();
+			renderGeneral(true);
 		} catch (e) { /* never break the bundle */ }
 	}
 

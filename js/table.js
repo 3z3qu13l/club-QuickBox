@@ -13,7 +13,6 @@
  */
 ;(function (cqb) {
 	"use strict";
-	void cqb;
 
 	function syncOne(mv) {
 		try {
@@ -22,8 +21,14 @@
 			if (pct < 0) pct = 0;
 			if (pct > 100) pct = 100;
 			var td = mv.closest ? mv.closest("td") : mv.parentNode;
-			if (td && td.style) td.style.setProperty("--cqb-p", pct / 100);
+			var v = String(pct / 100);
+			if (td && td.style && td.style.getPropertyValue("--cqb-p") !== v) td.style.setProperty("--cqb-p", v);
 		} catch (e) { /* never break the bundle */ }
+	}
+
+	function hasElement(nodes) {
+		for (var i = 0; nodes && i < nodes.length; i++) if (nodes[i].nodeType === 1) return true;
+		return false;
 	}
 
 	function syncAll(root) {
@@ -76,12 +81,14 @@
 			if (withStatus) tagStatusAll(root);
 			var pending = false;
 			var mo = new MutationObserver(function (records) {
-				/* Coalesce frequent progress + status updates into one frame. */
+				/* A meter width change syncs its own cell; only element nodes added or
+				 * removed (rows, a status icon) or a status icon class change need the
+				 * full pass -- cell text updates only swap text nodes. */
 				var touched = false;
 				for (var i = 0; i < records.length; i++) {
 					var t = records[i].target;
-					if (t && t.classList && t.classList.contains("meter-value")) { syncOne(t); touched = true; }
-					else if (records[i].addedNodes && records[i].addedNodes.length) touched = true;
+					if (t && t.classList && t.classList.contains("meter-value")) syncOne(t);
+					else if (hasElement(records[i].addedNodes) || hasElement(records[i].removedNodes)) touched = true;
 					else if (withStatus && t && t.classList && t.classList.contains("stable-icon")) touched = true;
 				}
 				if (touched && !pending) {

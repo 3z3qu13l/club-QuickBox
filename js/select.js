@@ -29,15 +29,14 @@
 	}
 
 	/* A select we must leave alone: multi-select (a different control), one the
-	 * element itself hides (display:none, e.g. a stashed priority picker), one a
-	 * sibling lane has claimed, or one already enhanced. An ancestor being
-	 * hidden (a closed dialog, the chunks container) does NOT disqualify it --
-	 * the trigger simply inherits that hidden state until the surface shows. */
+	 * element itself hides (display:none, e.g. a stashed priority picker), or one
+	 * already enhanced. An ancestor being hidden (a closed dialog, the chunks
+	 * container) does NOT disqualify it -- the trigger simply inherits that
+	 * hidden state until the surface shows. */
 	function shouldSkip(select) {
 		if (!select || select.tagName !== "SELECT") return true;
 		if (select.multiple) return true;
 		if (select.getAttribute("data-cqb-enhanced") === "1") return true;
-		if (select.hasAttribute("data-cqb-native") || select.hasAttribute("data-cqb-skip")) return true;
 		var cs = window.getComputedStyle(select);
 		/* `display`/`visibility` here resolve to the select's OWN value, not an
 		 * ancestor's, so this catches a self-hidden select and nothing else. */
@@ -103,11 +102,8 @@
 		select.classList.add("cqb-native");
 
 		/* ruTorrent's language picker lists each language in its own native name,
-		 * so enrich it with English (+ active-UI) search terms. Any other select
-		 * can request the same enrichment with data-cqb-lang-keywords. */
-		if (select.id === "webui.lang" || select.hasAttribute("data-cqb-lang-keywords")) {
-			stampLanguageKeywords(select);
-		}
+		 * so enrich it with English (+ active-UI) search terms. */
+		if (select.id === "webui.lang") stampLanguageKeywords(select);
 
 		var trigger = document.createElement("button");
 		trigger.type = "button";
@@ -149,9 +145,8 @@
 			var idx = select.selectedIndex;
 			var opt = idx >= 0 ? select.options[idx] : null;
 			var text = opt ? ((opt.textContent || "").trim() || opt.value) : "";
-			var placeholder = !text;
-			value.textContent = placeholder ? (select.getAttribute("data-cqb-placeholder") || "") : text;
-			value.classList.toggle("cqb-is-placeholder", placeholder);
+			value.textContent = text;
+			value.classList.toggle("cqb-is-placeholder", !text);
 			fitTriggerWidth();
 			syncVisibility();
 			if (openController === ctx) renderList();
@@ -371,8 +366,9 @@
 				si.setAttribute("aria-hidden", "true");
 				var input = document.createElement("input");
 				input.type = "text";
-				input.setAttribute("aria-label", t("search", "Search"));
-				input.placeholder = t("search", "Search") + "...";
+				input.setAttribute("aria-label", t("cqb_search", "Search"));
+				input.placeholder = t("cqb_search", "Search") + "...";
+				input.addEventListener("keydown", onKey);
 				input.addEventListener("input", function () {
 					ctx.query = input.value;
 					ctx.active = -1;
@@ -464,7 +460,8 @@
 			else open();
 		});
 
-		trigger.addEventListener("keydown", function (e) {
+		trigger.addEventListener("keydown", onKey);
+		function onKey(e) {
 			if (trigger.disabled) return;
 			var isOpen = openController === ctx;
 			var key = e.key;
@@ -483,13 +480,14 @@
 			switch (key) {
 				case "ArrowDown": e.preventDefault(); moveActive(1); break;
 				case "ArrowUp": e.preventDefault(); moveActive(-1); break;
-				case "Home": e.preventDefault(); ctx.active = -1; firstActive(); break;
-				case "End": e.preventDefault(); endActive(); break;
+				case "Home": if (!inSearch) { e.preventDefault(); ctx.active = -1; firstActive(); } break;
+				case "End": if (!inSearch) { e.preventDefault(); endActive(); } break;
 				case "Enter":
 					e.preventDefault();
 					pickActive();
 					break;
-				case "Escape": e.preventDefault(); close(true); break;
+				/* stopPropagation: ruTorrent's document Esc handler would also close the dialog. */
+				case "Escape": e.preventDefault(); e.stopPropagation(); close(true); break;
 				case "Tab": close(false); break;
 				case " ":
 				case "Spacebar":
@@ -498,7 +496,7 @@
 				default:
 					if (!inSearch && isTypeAhead(key)) { e.preventDefault(); typeAhead(key); }
 			}
-		});
+		}
 
 		function endActive() {
 			var vis = visibleModel();

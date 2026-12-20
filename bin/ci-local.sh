@@ -14,10 +14,15 @@ step() { echo; echo "== $* =="; }
 
 # 1. conventional commit messages over the commits not yet on the default branch
 step "commit messages are conventional"
+# The range is the only intended difference from ci.yml, which reads it from the event.
+# A clone made by actions/checkout has no origin/HEAD; never fall back to the whole history.
 if git rev-parse --verify -q origin/HEAD >/dev/null 2>&1; then
 	range="origin/HEAD..HEAD"
+elif git rev-parse --verify -q origin/main >/dev/null 2>&1; then
+	range="origin/main..HEAD"
 else
-	range="HEAD"
+	echo "ci-local: neither origin/HEAD nor origin/main exists; run 'git fetch origin main' (or 'git remote set-head origin -a')" >&2
+	exit 1
 fi
 echo "checking $range"
 bash bin/check-version.sh messages "$range"

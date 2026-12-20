@@ -66,7 +66,7 @@
 		var f = el("div", "cqb-field");
 		f.appendChild(labelNode(label));
 		var ctl = el("div", "cqb-control" + (unit ? " cqb-has-unit" : ""));
-		ctl.appendChild(control);
+		cqb.appendControl(ctl, control);
 		if (unit) ctl.appendChild(mk("span", "cqb-unit", unit));
 		f.appendChild(ctl);
 		return f;
@@ -75,7 +75,7 @@
 	function wide(label, control) {
 		var f = el("div", "cqb-field-wide");
 		if (label != null && label !== "") f.appendChild(labelNode(label));
-		f.appendChild(control);
+		cqb.appendControl(f, control);
 		return f;
 	}
 

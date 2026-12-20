@@ -113,7 +113,7 @@
 		chip.setAttribute("data-flag", spec.kind);
 		var glyph = document.createElement("span");
 		glyph.className = "cqb-flag-glyph";
-		var u = 'url("' + cqb.path + "images/icons/" + spec.svg + '.svg")';
+		var u = 'url("' + cqb.path + "images/icons/" + spec.svg + '.svg?cqb=' + (cqb.rev || "") + '")';
 		glyph.style.webkitMaskImage = u;
 		glyph.style.maskImage = u;
 		chip.appendChild(glyph);
@@ -151,7 +151,8 @@
 		var pct = parseFloat(mv.style.width);
 		if (isNaN(pct)) return;
 		if (pct < 0) pct = 0; else if (pct > 100) pct = 100;
-		td.style.setProperty("--cqb-p", pct / 100);
+		var v = String(pct / 100);
+		if (td.style.getPropertyValue("--cqb-p") !== v) td.style.setProperty("--cqb-p", v);
 	}
 
 	/* Drop the geoip "|CC| " prefix, leaving the country name. Idempotent: after
@@ -236,7 +237,7 @@
 		el.className = "cqb-peer-empty";
 		var g = document.createElement("span");
 		g.className = "cqb-peer-empty-glyph";
-		var u = 'url("' + cqb.path + 'images/icons/tab-peers.svg")';
+		var u = 'url("' + cqb.path + 'images/icons/tab-peers.svg?cqb=' + (cqb.rev || "") + '")';
 		g.style.webkitMaskImage = u;
 		g.style.maskImage = u;
 		var txt = document.createElement("span");

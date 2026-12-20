@@ -98,28 +98,45 @@
 		if (dropEl) dropEl.classList.remove("is-active");
 	}
 
+	/* A file drag the overlay owns: not one aimed at the theme's own drop zones
+	 * (the add dialog's file field, the icon picker), which handle it themselves. */
+	function overlayDrag(e) {
+		if (!draggingFiles(e)) return false;
+		var t = e.target;
+		if (t && t.nodeType === 3) t = t.parentNode; // Firefox can target a text node
+		return !(t && t.closest && t.closest(".cqb-dropzone, .cqb-icons-dropzone"));
+	}
+
+	/* Capture phase, and the drag stops here: ruTorrent's filedrop plugin
+	 * stops file drags on document (the overlay never saw them) and would
+	 * upload the dropped file itself, beside the add dialog. Dropped links are
+	 * not files and stay with filedrop. */
 	window.addEventListener("dragenter", function (e) {
-		if (!draggingFiles(e)) return;
+		if (!overlayDrag(e)) return;
 		e.preventDefault();
+		e.stopPropagation();
 		dragDepth++;
 		ensureDrop().classList.add("is-active");
-	});
+	}, true);
 	window.addEventListener("dragover", function (e) {
-		if (!draggingFiles(e)) return;
+		if (!overlayDrag(e)) return;
 		e.preventDefault();
+		e.stopPropagation();
 		if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
-	});
+	}, true);
 	window.addEventListener("dragleave", function (e) {
-		if (!draggingFiles(e)) return;
+		if (!overlayDrag(e)) return;
+		e.stopPropagation();
 		dragDepth--;
 		if (dragDepth <= 0) hideDrop();
-	});
+	}, true);
 	window.addEventListener("drop", function (e) {
-		if (!draggingFiles(e)) return;
+		if (!overlayDrag(e)) return;
 		e.preventDefault();
+		e.stopPropagation();
 		hideDrop();
 		if (e.dataTransfer) feedAddDialog(e.dataTransfer.files);
-	});
+	}, true);
 
 	/* ============================================================
 	 * Status-bar meters -- normalize disk and cpu to one shared bar.

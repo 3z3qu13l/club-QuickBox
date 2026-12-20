@@ -112,6 +112,9 @@ ul.noty_cont.noty_layout_bottomRight li {
 	inset: 0;
 	z-index: 100000;
 	display: none;
+	/* Seen, never a drag target: drags keep reaching what lies under it, so
+	 * the add dialog's and icon picker's own drop zones still get theirs. */
+	pointer-events: none;
 	align-items: center;
 	justify-content: center;
 	padding: 24px;

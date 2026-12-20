@@ -12,10 +12,10 @@ cd "$root"
 
 step() { echo; echo "== $* =="; }
 
-# 1. conventional commit messages over the commits not yet on latest
+# 1. conventional commit messages over the commits not yet on the default branch
 step "commit messages are conventional"
-if git rev-parse --verify -q origin/latest >/dev/null 2>&1; then
-	range="origin/latest..HEAD"
+if git rev-parse --verify -q origin/HEAD >/dev/null 2>&1; then
+	range="origin/HEAD..HEAD"
 else
 	range="HEAD"
 fi

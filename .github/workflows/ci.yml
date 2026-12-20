@@ -32,6 +32,7 @@ jobs:
           EVENT: ${{ github.event_name }}
           BEFORE: ${{ github.event.before }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           SHA: ${{ github.sha }}
         run: |
           set -eu
@@ -40,8 +41,9 @@ jobs:
             range="$PR_BASE..$SHA"
           elif [ "$BEFORE" != "$zero" ] && git rev-parse -q --verify "$BEFORE^{commit}" >/dev/null; then
             range="$BEFORE..$SHA"
-          elif git fetch -q origin latest 2>/dev/null; then
-            # first push of a branch, or a before-commit this clone cannot see (force push)
+          elif git fetch -q origin "$DEFAULT_BRANCH" 2>/dev/null; then
+            # first push of a branch, or a before-commit this clone cannot see (force push);
+            # the default branch, not latest: a fork may have no latest branch
             range="FETCH_HEAD..$SHA"
           else
             range="$SHA"

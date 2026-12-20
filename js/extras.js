@@ -23,7 +23,7 @@
 	function maskSpan(cls, name) {
 		var s = document.createElement("span");
 		s.className = cls;
-		var u = "url(" + cqb.path + "images/icons/" + name + ".svg)";
+		var u = "url(" + cqb.path + "images/icons/" + name + ".svg?cqb=" + cqb.rev + ")";
 		s.style.webkitMaskImage = u;
 		s.style.maskImage = u;
 		return s;
@@ -87,8 +87,7 @@
 			var transfer = new DataTransfer();
 			torrents.forEach(function (f) { transfer.items.add(f); });
 			input.files = transfer.files;
-			if (typeof $ === "function") $(input).trigger("change");
-			else input.dispatchEvent(new Event("change", { bubbles: true }));
+			input.dispatchEvent(new Event("change", { bubbles: true }));
 		} catch (err) {
 			/* DataTransfer unsupported: the dialog is open for a manual pick. */
 		}

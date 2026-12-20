@@ -188,7 +188,6 @@
 	 * Speed widget -- live down/up rates + a 60s sparkline.
 	 * ============================================================ */
 	var SVGNS = "http://www.w3.org/2000/svg";
-	var N = 60;
 	var downBuf = [], upBuf = [];
 	var speed = el("div", "cqb-speed");
 	var rates = el("div", "cqb-speed-rates");
@@ -252,21 +251,39 @@
 		dLine.setAttribute("points", pointsFor(downBuf, max));
 		uLine.setAttribute("points", pointsFor(upBuf, max));
 	}
+	/* Samples in 60 s at ruTorrent's real refresh interval (it adapts to the
+	 * request time), so the line always spans one minute. */
+	function windowLen() {
+		var w = window.theWebUI, ms = w && +w.interval > 0 ? +w.interval
+			: (w && w.settings && +w.settings["webui.update_interval"]) || 2500;
+		return Math.max(2, Math.round(60000 / ms));
+	}
 	function sampleSpeed() {
 		if (!window.theWebUI || !theWebUI.total) return;
 		var d = +theWebUI.total.speedDL || 0, u = +theWebUI.total.speedUL || 0;
+		var n = windowLen();
 		downBuf.push(d); upBuf.push(u);
-		if (downBuf.length > N) downBuf.shift();
-		if (upBuf.length > N) upBuf.shift();
+		while (downBuf.length > n) downBuf.shift();
+		while (upBuf.length > n) upBuf.shift();
 		dRate.val.textContent = fmtSpeed(d);
 		uRate.val.textContent = fmtSpeed(u);
 		drawSpark();
 	}
 	/* Prefill the window so the sparkline spans full width from the start and
 	 * rests on the baseline track rather than showing a single short segment. */
-	for (var pf = 0; pf < N; pf++) { downBuf.push(0); upBuf.push(0); }
+	for (var pf = windowLen(); pf > 0; pf--) { downBuf.push(0); upBuf.push(0); }
 	drawSpark();
-	window.setInterval(sampleSpeed, 1000);
+	/* One sample per list refresh: the speeds only change then. */
+	if (window.theWebUI && typeof theWebUI.setSpeedValues === "function") {
+		var setSpeedValues = theWebUI.setSpeedValues;
+		theWebUI.setSpeedValues = function () {
+			var r = setSpeedValues.apply(this, arguments);
+			sampleSpeed();
+			return r;
+		};
+	} else {
+		window.setInterval(sampleSpeed, 2500);
+	}
 	sampleSpeed();
 
 	/* ============================================================

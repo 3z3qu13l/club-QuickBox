@@ -3,9 +3,10 @@
 #
 # init.js is injected fresh by the server on every request, so it carries
 # `var CQB_REV = "<stamp>";` and appends `cqb=<stamp>` to every module CSS/JS URL
-# and to the three plugin-loaded sheets. The stamp is a hash of every asset the
-# theme loads BY URL, so any change to any of them changes every URL and no
-# browser keeps a stale file.
+# and to the three plugin-loaded sheets. The stamp is a hash of the sheets, the
+# scripts, the lang files and images/, so a change to any of them changes every
+# stamped URL. Image URLs built in JS carry ?cqb= only where the code adds it; a
+# url() inside a CSS file carries none and is refreshed by the browser alone.
 #
 #   bash bin/stamp.sh [repo]            # print the stamp for the working tree
 #   bash bin/stamp.sh --write [repo]    # write it into <repo>/init.js (the ship step)
@@ -20,17 +21,20 @@ default_repo=$(dirname -- "$self_dir")
 # Absolute path to this script, so a re-invocation works from any cwd.
 self="$self_dir/$(basename -- "$0")"
 
+sha256() { if command -v sha256sum >/dev/null 2>&1; then sha256sum; else shasum -a 256; fi; }
 stamp_of() { # <repo>
 	local r=$1
-	# find, not ls: an empty glob must not fail the pipeline under pipefail
-	find "$r" -maxdepth 2 -type f \( -path "$r/style.css" -o -path "$r/stable.css" -o -path "$r/plugins.css" \
-		-o -path "$r/css/*.css" -o -path "$r/js/*.js" -o -path "$r/lang/*.js" \) -printf '%P\n' \
-		| LC_ALL=C sort | while IFS= read -r f; do printf '%s\0' "$f"; cat -- "$r/$f"; done | sha256sum | cut -c1-10
+	# find, not ls: an empty glob must not fail the pipeline under pipefail.
+	# No -printf: BSD find lacks it, so list from inside the repo and drop the "./".
+	(cd -- "$r" && find . -path ./.git -prune -o -type f \( -path ./style.css -o -path ./stable.css -o -path ./plugins.css \
+		-o -path './css/*.css' -o -path './js/*.js' -o -path './lang/*.js' -o -path './images/*' \) -print) \
+		| sed 's|^\./||' | { grep -vE '^(css|js|lang)/.*/' || true; } | LC_ALL=C sort \
+		| while IFS= read -r f; do printf '%s\0' "$f"; cat -- "$r/$f"; done | sha256 | cut -c1-10
 }
 rev_of() { sed -nE 's/^[[:space:]]*var CQB_REV = "([^"]*)";.*/\1/p' "$1/init.js" | head -1; }
 write_rev() { # <repo> <stamp>
 	grep -qE '^[[:space:]]*var CQB_REV = "[^"]*";' "$1/init.js" || { echo "init.js has no 'var CQB_REV = \"...\";' line" >&2; return 2; }
-	sed -i -E "s/^([[:space:]]*var CQB_REV = \")[^\"]*(\";)/\1$2\2/" "$1/init.js"
+	sed -E "s/^([[:space:]]*var CQB_REV = \")[^\"]*(\";)/\1$2\2/" "$1/init.js" > "$1/init.js.tmp" && mv -- "$1/init.js.tmp" "$1/init.js"
 }
 
 selftest() {
@@ -40,6 +44,9 @@ selftest() {
 	printf '(function(){\n\tvar CQB_REV = "dev";\n})();\n' > "$d/init.js"
 	a=$(stamp_of "$d"); printf 'b{color:red}' > "$d/css/base.css"; b=$(stamp_of "$d")
 	[ "$a" != "$b" ] && echo "selftest change-changes-stamp: PASS" || { echo "selftest change-changes-stamp: FAIL"; fail=1; }
+	mkdir -p "$d/images/icons"; printf '{}' > "$d/images/icons/library.json"; a=$(stamp_of "$d")
+	printf '{"x":1}' > "$d/images/icons/library.json"; b=$(stamp_of "$d")
+	[ "$a" != "$b" ] && echo "selftest image-change-changes-stamp: PASS" || { echo "selftest image-change-changes-stamp: FAIL"; fail=1; }
 	ec=0; bash "$self" --check "$d" >/dev/null 2>&1 || ec=$?
 	[ "$ec" = 1 ] && echo "selftest check-fails-on-dev: PASS" || { echo "selftest check-fails-on-dev: FAIL ($ec)"; fail=1; }
 	bash "$self" --write "$d" >/dev/null; ec=0; bash "$self" --check "$d" >/dev/null 2>&1 || ec=$?

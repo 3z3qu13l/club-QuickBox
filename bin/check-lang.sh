@@ -47,6 +47,16 @@ run_check() {
 
 	keys_of "$lang/en.js" > "$t/en"
 
+	# A check that finds nothing to compare must not pass.
+	if [ ! -f "$lang/en.js" ]; then
+		echo "FAIL: $lang/en.js not found"
+		rm -rf "$t"; return 1
+	fi
+	if [ ! -s "$t/used" ]; then
+		echo "FAIL: no skin key read in $root/init.js or $root/js/*.js (wrong theme root?)"
+		rm -rf "$t"; return 1
+	fi
+
 	# Check 1: used keys missing from en.js.
 	comm -23 "$t/used" "$t/en" > "$t/missing"
 	if [ -s "$t/missing" ]; then
@@ -111,6 +121,14 @@ selftest() {
 	printf 'theUILang.cqb_hello = "Hej";\ntheUILang.qbBye = "Farvel";\ntheUILang.cqb_stray = "Z";\n' > "$d/lang/de.js"
 	ec=0; run_check "$d" >/dev/null 2>&1 || ec=$?
 	[ "$ec" = 1 ] && echo "selftest translation-stray-key: PASS" || { echo "selftest translation-stray-key: FAIL ($ec)"; fail=1; }
+
+	# Nothing to check: no module reads a key, then a root without lang/en.js.
+	mkdir -p "$d/empty/lang"; printf 'theUILang.cqb_hello = "Hi";\n' > "$d/empty/lang/en.js"
+	ec=0; run_check "$d/empty" >/dev/null 2>&1 || ec=$?
+	[ "$ec" = 1 ] && echo "selftest no-key-read: PASS" || { echo "selftest no-key-read: FAIL ($ec)"; fail=1; }
+	rm "$d/lang/en.js" "$d/lang/de.js"
+	ec=0; run_check "$d" >/dev/null 2>&1 || ec=$?
+	[ "$ec" = 1 ] && echo "selftest missing-en: PASS" || { echo "selftest missing-en: FAIL ($ec)"; fail=1; }
 
 	rm -rf "$d"
 	return "$fail"

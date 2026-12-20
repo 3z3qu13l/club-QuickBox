@@ -1,13 +1,14 @@
 /*
  *  club-QuickBox skin for ruTorrent
- *  Token-driven dark theme with two variants: Spectre (teal/green) and
- *  Reel (warm amber), mapped onto ruTorrent's own custom-property contract.
+ *  Token-driven theme with four variants: Spectre (teal/green, the default),
+ *  Reel (warm amber), Smoked (slate/blue) and a light one (key "defaulted"),
+ *  mapped onto ruTorrent's own custom-property contract.
  *  Variant selection and progress-bar colors are driven from init.js.
  *  No external fonts, no @import: a self-hosted system UI stack only.
  */
 
 /* ============================================================
- * 1. Variant tokens  (Spectre is the default; Reel overrides)
+ * 1. Variant tokens  (Spectre is the default; the others override)
  * ============================================================ */
 :root,
 :root[data-qb-variant="spectre"] {
@@ -67,7 +68,7 @@
 	--qb-surface-2: #2a2826;
 	--qb-surface-3: #332f2b;
 	--qb-muted: #2a2826;
-	--qb-fg-muted: #9c958d;
+	--qb-fg-muted: #a09991;
 	--qb-border: #34302c;
 	--qb-border-soft: #262320;
 	--qb-input: #1b1917;
@@ -113,7 +114,7 @@
 	--qb-surface-2: #171e27;
 	--qb-surface-3: #252e3a;
 	--qb-muted: #171e27;
-	--qb-fg-muted: #888ea8;
+	--qb-fg-muted: #8f95af;
 	--qb-border: #2f3c4b;
 	--qb-border-soft: #222c38;
 	--qb-input: #171e27;
@@ -194,7 +195,7 @@
 	--qb-pill-bg: rgba(0, 0, 0, 0.06);
 	--qb-icon: #646982;
 	--qb-icon-hover: #1d4ed8;
-	--qb-state-downloading: #0284c7;
+	--qb-state-downloading: #0369a1;
 	--qb-state-seeding: #15803d;
 	--qb-state-paused: #b45309;
 	--qb-state-stopped: #646982;

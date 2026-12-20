@@ -1947,22 +1947,23 @@ div.dlg-window[id^="flm_popup_"][id^="flm_popup_"] {
  * ============================================================ */
 [id^="flm_popup_"]:has(.sprite-delete) .flm-diag-start,
 [id^="flm_popup_"]:has(.sprite-delete) .flm-diag-start.cqb-primary {
-	background: var(--qb-destructive);
-	border-color: var(--qb-destructive);
+	/* Darker than --qb-destructive: white text on the plain token is 3.67:1. */
+	background: color-mix(in srgb, var(--qb-destructive) 80%, black);
+	border-color: color-mix(in srgb, var(--qb-destructive) 80%, black);
 	color: var(--qb-destructive-fg);
 }
 
 [id^="flm_popup_"]:has(.sprite-delete) .flm-diag-start:not(:disabled):hover {
-	background: color-mix(in srgb, var(--qb-destructive) 88%, black);
-	border-color: color-mix(in srgb, var(--qb-destructive) 88%, black);
+	background: color-mix(in srgb, var(--qb-destructive) 70%, black);
+	border-color: color-mix(in srgb, var(--qb-destructive) 70%, black);
 	color: var(--qb-destructive-fg);
 	filter: none;
 }
 
 [id^="flm_popup_"]:has(.sprite-delete) .flm-diag-start:not(:disabled):active,
 [id^="flm_popup_"]:has(.sprite-delete) .flm-diag-start:focus-visible {
-	background: var(--qb-destructive);
-	border-color: var(--qb-destructive);
+	background: color-mix(in srgb, var(--qb-destructive) 80%, black);
+	border-color: color-mix(in srgb, var(--qb-destructive) 80%, black);
 	color: var(--qb-destructive-fg);
 }
 

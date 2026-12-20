@@ -491,6 +491,17 @@ textarea[disabled] {
 		transition: none !important;
 		scroll-behavior: auto !important;
 	}
+
+	/* A loading indicator must still show that something runs: fade, no movement. */
+	#ind,
+	#cqbWhatsNew .cqb-wn-job.is-busy::before,
+	.cqb-task-bar {
+		animation: qb-pulse 2s ease-in-out infinite !important;
+	}
+}
+
+@keyframes qb-pulse {
+	50% { opacity: 0.35; }
 }
 
 legend {

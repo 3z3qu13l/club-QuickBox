@@ -240,7 +240,7 @@
 	color: var(--qb-destructive-text, var(--qb-destructive));
 }
 
-/* Only an in-flight job animates; reduced motion keeps a static ring. */
+/* Only an in-flight job animates; reduced motion turns the spin into a slow pulse. */
 #cqbWhatsNew .cqb-wn-job.is-busy::before {
 	content: "";
 	flex: none;
@@ -450,9 +450,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	#cqbWhatsNew .cqb-wn-job.is-busy::before {
-		animation: none;
-	}
 	#t .cqb-upd-pill,
 	.cqb-upd-act {
 		transition: none;

@@ -483,32 +483,34 @@
 	function enhanceTaskConsole() {
 		var dlg = document.getElementById("tskConsole");
 		if (!dlg || dlg.getAttribute("data-cqb-tsk") === "1") return false;
-		if (!window.theWebUI || typeof theWebUI.startConsoleTask !== "function") return false;
+		if (!window.theWebUI || typeof theWebUI.getConsoleTask !== "function") return false;
 		var header = document.getElementById("tskConsole-header");
 		var log = document.getElementById("tskcmdlog");
 		var headerBar = dlg.querySelector(".dlg-header");
 		if (!header || !log || !headerBar) return false;
 		dlg.setAttribute("data-cqb-tsk", "1");
 
+		/* Keyed by the task names the plugins pass; the screenshots plugin's is "ffmpeg". */
 		var LABELS = {
-			mediainfo: t("cqb_task_mediainfo", "Media Info"), screenshots: t("cqb_task_screenshots", "Screenshots"),
+			mediainfo: t("cqb_task_mediainfo", "Media Info"), ffmpeg: t("cqb_task_screenshots", "Screenshots"),
 			create: t("cqb_task_create", "Create Torrent"), unpack: t("cqb_task_unpack", "Unpack")
 		};
-		var ctx = { task: "", title: t("cqb_task_title", "Task"), sub: "", status: "running" };
+		var ctx = { fg: null, task: "", title: t("cqb_task_title", "Task"), sub: "" };
 
 		var showRaw = false;
 
-		/* Capture the task name/title as each console task starts, and reset
-		 * the Media Info view so a fresh run always opens Formatted. */
-		var origStart = theWebUI.startConsoleTask;
-		theWebUI.startConsoleTask = function (taskName) {
-			ctx.task = taskName || "";
-			ctx.title = LABELS[taskName] || (window.theUILang && theUILang[taskName]) || t("cqb_task_title", "Task");
+		/* Follow the task the console shows. Core makes a new task object for each
+		 * start and for each task reopened from the Tasks tab, so a new object means
+		 * a new title, and a Media Info view back on Formatted. */
+		function syncTask() {
+			var fg = theWebUI.getConsoleTask() || {};
+			if (fg === ctx.fg) return;
+			ctx.fg = fg;
+			ctx.task = fg.name || "";
+			ctx.title = LABELS[fg.name] || (window.theUILang && theUILang[fg.name]) || t("cqb_task_title", "Task");
 			ctx.sub = "";
 			showRaw = false;
-			seg.style.display = "none";
-			return origStart.apply(this, arguments);
-		};
+		}
 
 		/* Thin running-progress bar under the header. */
 		var bar = document.createElement("div");
@@ -590,7 +592,7 @@
 					if (/complete name|file name/i.test(r.k) && !ctx.sub) ctx.sub = basename(r.v);
 				});
 			});
-			renderHeader(ctx.status);
+			renderHeader();
 			miWrap.innerHTML = "";
 			sections.forEach(function (s) {
 				var card = document.createElement("div");
@@ -625,31 +627,30 @@
 			return !!(set && getComputedStyle(set).display !== "none" && e && (e.textContent || "").trim());
 		}
 
-		function statusFromText(txt) {
-			if (window.theUILang && txt === theUILang.tskCommandDone) return "done";
-			if (window.theUILang && txt === theUILang.tskCommand) return "running";
-			return null;
+		/* Core keeps the exit code on the task: negative while it runs. */
+		function taskStatus() {
+			if (!(ctx.fg && ctx.fg.status >= 0)) return "running";
+			return (ctx.fg.status > 0 || errorsPresent()) ? "failed" : "done";
 		}
 
 		/* Footer: one row. Copy and Save Log keep their text (a glyph is added
 		 * in CSS by id); the dismiss reads Close and goes primary when done. */
-		function decorateFooter() {
-			if (ctx.task !== "screenshots") {
+		function decorateFooter(status) {
+			if (ctx.task !== "ffmpeg") {
 				var sc = dlg.querySelectorAll(".scplay");
 				Array.prototype.forEach.call(sc, function (b) { b.style.display = "none"; });
 			}
 			var close = document.getElementById("tskCancel");
 			if (close) {
 				close.classList.add("cqb-primary");
-				close.textContent = (ctx.status === "running")
+				close.textContent = (status === "running")
 					? t("Cancel", "Cancel")
 					: t("cqb_close", "Close");
 			}
 		}
 
-		function renderHeader(status) {
-			if (status === "done" && errorsPresent()) status = "failed";
-			ctx.status = status;
+		function renderHeader() {
+			var status = taskStatus();
 			hObs.disconnect();
 			header.textContent = "";
 			var ttl = document.createElement("span");
@@ -669,19 +670,24 @@
 				: status === "failed" ? t("cqb_task_failed", "Failed") : t("cqb_task_done", "Done");
 			header.appendChild(pill);
 			dlg.classList.toggle("cqb-task-running", status === "running");
-			decorateFooter();
+			decorateFooter(status);
 			hObs.observe(header, { childList: true, subtree: true, characterData: true });
 		}
 
 		var hObs = new MutationObserver(function () {
 			if (header.querySelector(".cqb-task-status-pill")) return;
-			var s = statusFromText((header.textContent || "").trim());
-			renderHeader(s || "running");
+			syncTask();
+			/* Any text but core's two status lines is the plugin's own ("Screenshot
+			 * 1/3"): keep it as the subtitle. */
+			var txt = (header.textContent || "").trim(), lang = window.theUILang || {};
+			if (txt && txt !== lang.tskCommand && txt !== lang.tskCommandDone) ctx.sub = txt;
+			renderHeader();
 		});
 		hObs.observe(header, { childList: true, subtree: true, characterData: true });
 
 		var lObs = new MutationObserver(function () {
-			if (ctx.task === "mediainfo") renderMI();
+			syncTask();
+			renderMI();
 		});
 		lObs.observe(log, { childList: true, subtree: true, characterData: true });
 

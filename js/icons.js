@@ -43,35 +43,35 @@
 		return hasTracklabels;
 	}
 
-	/* Short sha-256 prefixes of the plugin's bundled default PNGs -> the library
+	/* FNV-1a hashes (hash32 below) of the plugin's bundled default PNGs -> the library
 	 * glyph each maps to. A fetched row image whose hash is NOT here (and is not
 	 * unknown.png) is a real user upload or a live favicon, so it is respected. */
-	var UNKNOWN_HASH = "0d33f9a777c0c48a";
+	var UNKNOWN_HASH = "aa10bb38";
 	var BUNDLED = {
-		"92fb9bd032cf605a": "label",         // 1337x
-		"addf0b8990aec27c": "application",   // app
-		"c736c09d3844174b": "book",          // book
-		"3a55dc96e50bbcda": "filmstrip",     // film
-		"02e24e6eb14c7f4f": "gamepad",       // game2
-		"6997e2d791833883": "gamepad",       // game
-		"0073c6c0f3d819cb": "file-image",    // image
-		"a4177bc1a6f1389c": "label",         // ipt
-		"8e23dd18c026f9af": "teddy-bear",    // kid
-		"d14e88305370a6ab": "movie",         // movie
-		"a19afea4daebc861": "music",         // music
-		"b02b5b8d78cca7aa": "label",         // nlb (also skipped by name)
-		"5152dc7a0ef7fc5f": "dots-horizontal", // other
-		"43101179e3797c9a": "package",       // pack
-		"ef8e25507d262696": "incognito",     // porn
-		"5fa678ec06ef8e15": "movie",         // radarr
-		"3106be27905518f3": "television",    // serie
-		"d377b1cb6da4f22d": "television",    // sickbeard
-		"d27c25c6f2fdc554": "application",   // software
-		"e45b6af38dc8ccc1": "television",    // sonarr
-		"1b78d2a1ad5a3db5": "soccer",        // sport
-		"a496c575b8960bac": "label",         // tl
-		"0461b7655a94c488": "download",      // transfer
-		"3a93c0048b77c2ac": "file-video"     // video
+		"bf4c9294": "label",         // 1337x
+		"0865f2d6": "application",   // app
+		"f23ec1f1": "book",          // book
+		"07cd69e0": "filmstrip",     // film
+		"545a50a9": "gamepad",       // game2
+		"127a9fbb": "gamepad",       // game
+		"25d25094": "file-image",    // image
+		"1f10583a": "label",         // ipt
+		"8b8133fb": "teddy-bear",    // kid
+		"524af3bd": "movie",         // movie
+		"f472a578": "music",         // music
+		"7f1ccf67": "label",         // nlb (also skipped by name)
+		"d914e322": "dots-horizontal", // other
+		"feee1b46": "package",       // pack
+		"a90ae64f": "incognito",     // porn
+		"064e1b68": "movie",         // radarr
+		"e28c9e0f": "television",    // serie
+		"ffd4caeb": "television",    // sickbeard
+		"24001936": "application",   // software
+		"3524418e": "television",    // sonarr
+		"6b9101e5": "soccer",        // sport
+		"de6cd763": "label",         // tl
+		"7a074904": "download",      // transfer
+		"ac11f549": "file-video"     // video
 	};
 
 	var NEUTRAL_LABEL = "label";
@@ -171,12 +171,12 @@
 	/* ---------- upload detection (hash the fetched row image) ---------- */
 	var detectCache = {};
 	var RETRY_MS = 30000;
-	function sha16(buf) {
-		return crypto.subtle.digest("SHA-256", buf).then(function (d) {
-			var a = new Uint8Array(d), h = "", i;
-			for (i = 0; i < 8; i++) h += ("0" + a[i].toString(16)).slice(-2);
-			return h;
-		});
+	/* FNV-1a, 32 bits. It only recognises the plugin's own files, so it need not be
+	 * cryptographic, and crypto.subtle does not exist on plain HTTP. */
+	function hash32(buf) {
+		var a = new Uint8Array(buf), h = 0x811c9dc5;
+		for (var i = 0; i < a.length; i++) h = Math.imul(h ^ a[i], 16777619);
+		return ("0000000" + (h >>> 0).toString(16)).slice(-8);
 	}
 	function imageUrl(kind, name) {
 		return ACTION + "?" + (kind === "tracker" ? "tracker" : "label") + "=" + encodeURIComponent(name);
@@ -185,13 +185,6 @@
 		var key = kind + ":" + name;
 		if (detectCache[key]) return detectCache[key];
 		if (!tracklabelsInstalled()) {
-			detectCache[key] = Promise.resolve({ kind: "none" });
-			return detectCache[key];
-		}
-		/* crypto.subtle exists only on HTTPS or localhost: without it a bundled
-		 * PNG cannot be told from an upload, so keep the themed glyph for good
-		 * rather than refetch every 30 s. */
-		if (!(window.crypto && crypto.subtle)) {
 			detectCache[key] = Promise.resolve({ kind: "none" });
 			return detectCache[key];
 		}
@@ -208,11 +201,10 @@
 			.then(function (r) { return r.ok ? r.arrayBuffer() : null; })
 			.then(function (buf) {
 				if (!buf) return failed();
-				return sha16(buf).then(function (h) {
-					if (h === UNKNOWN_HASH) return { kind: "unknown" };
-					if (BUNDLED.hasOwnProperty(h)) return { kind: "bundled", glyph: BUNDLED[h] };
-					return { kind: "custom" };
-				});
+				var h = hash32(buf);
+				if (h === UNKNOWN_HASH) return { kind: "unknown" };
+				if (BUNDLED.hasOwnProperty(h)) return { kind: "bundled", glyph: BUNDLED[h] };
+				return { kind: "custom" };
 			})
 			.catch(failed);
 		return detectCache[key];

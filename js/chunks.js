@@ -369,7 +369,6 @@
 
 	/* ---- data ingress (wrap the chunks plugin) --------------------------- */
 	function onDraw(d) {
-		if (!d || !(d.chunks || d.seen)) return;
 		if (!ensureUI()) return;
 		state = { chunks: d.chunks, seen: d.seen, size: d.size, tsize: d.tsize, mode: getMode() };
 		if (state.mode && !seenSupported()) state.mode = 0;
@@ -387,18 +386,27 @@
 	function wrap(cp) {
 		if (!cp || cp._cqbWrapped) return;
 		cp._cqbWrapped = true;
-		var dOrig = cp.drawChunks;
+		var dOrig = cp.drawChunks, drawing = false, shownHash = null;
 		if (typeof dOrig === "function") {
 			cp.drawChunks = function (d) {
+				/* The plugin clears its hidden table on every draw; following it would
+				 * empty the canvas and lose the scroll position at each refresh. */
+				drawing = true;
 				try { dOrig.call(this, d); } catch (e) {}
-				try { onDraw(d); } catch (e) {}
+				drawing = false;
+				try {
+					var has = d && (d.chunks || d.seen);
+					if (!has || this.hash !== shownHash) onClear();
+					shownHash = this.hash;
+					if (has) onDraw(d);
+				} catch (e) {}
 			};
 		}
 		var cOrig = cp.clearChunks;
 		if (typeof cOrig === "function") {
 			cp.clearChunks = function () {
 				try { cOrig.call(this); } catch (e) {}
-				try { onClear(); } catch (e) {}
+				try { if (!drawing) onClear(); } catch (e) {}
 			};
 		}
 	}

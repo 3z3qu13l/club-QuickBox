@@ -863,18 +863,12 @@
 			else otherFs.appendChild(opts);
 		}
 
-		/* Footer: a primary "Create torrent" (no ellipsis), off until a source
-		 * is set. The core submit handler stays on the same button. */
+		/* Footer: a primary "Create torrent" (no ellipsis). The core submit
+		 * handler stays on the same button and refuses an empty source. */
 		createBtn.textContent = t("cqb_create_torrent", "Create torrent");
 		/* Cancel secondary first, the primary Create torrent rightmost. */
 		var footer = createBtn.closest(".buttons-list");
 		if (footer) footer.appendChild(createBtn);
-		function syncCreate() { createBtn.disabled = !pathEdit.value.trim(); }
-		pathEdit.addEventListener("input", syncCreate);
-		if (window.theDialogManager && theDialogManager.addHandler) {
-			theDialogManager.addHandler("tcreate", "afterShow", syncCreate);
-		}
-		syncCreate();
 
 		return true;
 	}

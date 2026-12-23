@@ -79,7 +79,6 @@
 	 * live active tab instead of trusting the "gcont" default. */
 	function resolveActiveTab() {
 		try {
-			if (window.theTabs && theTabs.activeId) return theTabs.activeId;
 			var li = document.querySelector("#tabbar li.selected, #tabbar li.active");
 			if (li && li.id && li.id.indexOf("tab_") === 0) return li.id.slice(4);
 		} catch (e) {}
@@ -125,7 +124,6 @@
 		if (full == null || full === "") {
 			container.textContent = "—";
 			container.classList.add("cqb-muted");
-			if (cqb && cqb.tooltip) cqb.tooltip(container, "");
 			container.removeAttribute("data-cqb-tip");
 			return;
 		}

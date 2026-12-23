@@ -150,7 +150,7 @@
 
 	/* ============================================================
 	 * Search field -- one bordered box, leading glyph, hint chip. The GO
-	 * action stays wired but hidden; Enter submits the engine search. The
+	 * action stays wired but hidden; the core runs the engine search on Enter. The
 	 * Ctrl K chip advertises the global command palette; this module does not
 	 * bind Ctrl K itself so a single handler owns the shortcut.
 	 * ============================================================ */
@@ -174,15 +174,6 @@
 	kbd.textContent = (navigator.platform && /mac/i.test(navigator.platform)) ? "⌘K" : "Ctrl K";
 	search.appendChild(kbd);
 	if (go) mark(go);
-	if (query) {
-		query.addEventListener("keydown", function (e) {
-			if (e.key === "Enter") {
-				e.preventDefault();
-				if (go) go.click();
-				else if (window.theSearchEngines) theSearchEngines.run();
-			}
-		});
-	}
 
 	/* ============================================================
 	 * Speed widget -- live down/up rates + a 60s sparkline.

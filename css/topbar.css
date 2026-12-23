@@ -469,6 +469,59 @@
 	background-color: var(--qb-primary);
 }
 
+/* extsearch's category list, inside the field's box; the core hides the list
+ * while the search is the torrent list's own. */
+#t .cqb-search:has(#exscategory:not([hidden])) {
+	width: 340px;
+	min-width: 120px;
+	gap: 4px;
+	padding-right: 4px;
+}
+
+/* Else the list takes the whole box in a narrow window. */
+#t .cqb-search:has(#exscategory:not([hidden])) #query {
+	min-width: 40px;
+}
+
+#t .cqb-search #exscat {
+	display: flex;
+	flex: 0 1 auto;
+	min-width: 44px;
+	max-width: 130px;
+}
+
+#t .cqb-search #exscat:has(> #exscategory[hidden]) {
+	display: none;
+}
+
+#t .cqb-search #exscat .cqb-select-trigger {
+	width: 100%;
+	min-width: 0;
+	height: 26px;
+	min-height: 0;
+	margin: 0;
+	padding: 0 8px;
+	gap: 6px;
+	border-color: transparent;
+	background: var(--qb-surface-3);
+	font-size: 12px;
+}
+
+#t .cqb-search #exscat .cqb-select-trigger:focus-visible {
+	border-color: var(--qb-ring);
+}
+
+/* In the phone menu the field and the list need a row of their own. */
+@media (max-width: 767.98px) {
+	#t #rc:has(#exscategory:not([hidden])) {
+		flex-wrap: wrap;
+	}
+
+	#t .cqb-search:has(#exscategory:not([hidden])) {
+		flex: 1 1 100%;
+	}
+}
+
 #t .cqb-search #query_clear:focus-visible {
 	outline: 2px solid var(--qb-ring);
 	outline-offset: 1px;

@@ -275,8 +275,6 @@
 			sampleSpeed();
 			return r;
 		};
-	} else {
-		window.setInterval(sampleSpeed, 2500);
 	}
 	sampleSpeed();
 

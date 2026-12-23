@@ -393,7 +393,11 @@
 			var trkUrlWrap = el("div", "cqb-meta-value cqb-trunc-wrap", trkUrlRow);
 			var trkUrl = el("div", "cqb-trunc", trkUrlWrap);
 			trkUrl.textContent = "—";
-			trkUrlWrap.appendChild(copyButton(function () { return spanText("tu"); }));
+			/* Not #tu: the core appends " of n" to it when there are several trackers. */
+			trkUrlWrap.appendChild(copyButton(function () {
+				var trks = theWebUI.trackers[theWebUI.dID];
+				return trks && trks[0] ? trks[0].name : "";
+			}));
 			var trkStatusRow = el("div", "cqb-meta", tracker);
 			el("div", "cqb-meta-label", trkStatusRow).textContent = t("cqb_det_status", "Status");
 			var trkStatusVal = el("div", "cqb-meta-value cqb-status-cell", trkStatusRow);

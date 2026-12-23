@@ -63,37 +63,33 @@
 
 	/* Cell count + per-cell completion for the active mode. Downloaded reads
 	 * one bitfield nibble per cell (popcount over its 4 chunk-bits = true
-	 * completion). Seen reads one availability byte per cell, normalized to the
+	 * completion); the bitfield is padded to whole bytes, so its last nibble may
+	 * hold no chunk at all and the last one that does may be partial. Seen reads one availability byte per cell, normalized to the
 	 * busiest cell so the sequential scale uses its full range. */
 	function cellCount(d, mode) {
 		if (mode) return d.seen ? Math.floor(d.seen.length / 2) : 0;
-		return d.chunks ? d.chunks.length : 0;
+		return d.chunks ? Math.min(d.chunks.length, Math.ceil(d.tsize / 4)) : 0;
 	}
 	function seenMax(d) {
 		var mx = 1, n = Math.floor((d.seen || "").length / 2), i;
 		for (i = 0; i < n; i++) { var v = parseInt(d.seen.substr(2 * i, 2), 16) || 0; if (v > mx) mx = v; }
 		return mx;
 	}
-	function completionAt(d, mode, i, cells, mx) {
+	function completionAt(d, mode, i, mx) {
 		if (mode) {
 			var v = parseInt((d.seen || "").substr(2 * i, 2), 16) || 0;
 			return v / mx;
 		}
 		var nib = parseInt((d.chunks || "").charAt(i), 16);
 		if (isNaN(nib)) return 0;
-		var bits = (i < cells - 1) ? 4 : ((d.tsize - i * 4) || 4);
-		if (bits > 4) bits = 4; if (bits < 1) bits = 1;
-		return NIBBLE_BITS[nib] / bits;
-	}
-	function chunksPerCell(d, cells) {
-		return Math.max(1, Math.round((d.tsize || cells) / (cells || 1)));
+		return NIBBLE_BITS[nib] / Math.min(4, d.tsize - i * 4);
 	}
 	/* Value of a drawn cell grouping g data cells: mean completion when
 	 * Downloaded, the best availability when Seen. */
 	function groupValue(d, mode, i, g, cells, mx) {
 		var a = i * g, b = Math.min(a + g, cells), sum = 0, best = 0;
 		for (var k = a; k < b; k++) {
-			var v = completionAt(d, mode, k, cells, mx);
+			var v = completionAt(d, mode, k, mx);
 			sum += v;
 			if (v > best) best = v;
 		}
@@ -283,7 +279,7 @@
 		var maxRows = Math.max(1, Math.floor((MAX_CANVAS / (window.devicePixelRatio || 1) + GAP) / (CELL + GAP)));
 		var g = Math.max(1, Math.ceil(cells / (cols * maxRows)));
 		var shown = Math.ceil(cells / g);
-		var cpc = chunksPerCell(d, cells) * g;
+		var cpc = (mode ? 1 : 4) * g;
 		ui.note.textContent = (cpc === 1
 			? t("cqb_chunks_cell_one", "1 cell = {n} chunk")
 			: t("cqb_chunks_cell_many", "1 cell = {n} chunks")).replace("{n}", cpc);
@@ -314,7 +310,7 @@
 			var c0 = Math.floor(px / stripW * cells);
 			var c1 = Math.max(c0 + 1, Math.floor((px + 1) / stripW * cells));
 			var sum = 0, cnt = 0;
-			for (var c = c0; c < c1 && c < cells; c++) { sum += completionAt(d, mode, c, cells, mx); cnt++; }
+			for (var c = c0; c < c1 && c < cells; c++) { sum += completionAt(d, mode, c, mx); cnt++; }
 			var avg = cnt ? sum / cnt : 0;
 			if (avg > 0) { sctx.fillStyle = rgba(pal.fill, fillAlpha(avg)); sctx.fillRect(px, 0, 1, STRIP_H); }
 		}

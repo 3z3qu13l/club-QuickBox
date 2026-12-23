@@ -19,7 +19,7 @@
 	/* Cache key for every theme asset URL. The build tool rewrites the value
 	 * whenever a theme file changes, so a changed file always resolves to a new
 	 * URL and no stale copy is served from the browser cache. */
-	var CQB_REV = "13d215fce9";
+	var CQB_REV = "434429bce8";
 	/* The released theme version (major.minor.patch). The release tool rewrites
 	 * this value; it is surfaced on window.cqb.version for About/diagnostics. */
 	var CQB_VERSION = "2.7.3";
@@ -407,7 +407,7 @@
 		if (e.key === "Escape" || e.keyCode === 27) { hideTip(); return; }
 		if ((e.key === "Enter" || e.key === " " || e.key === "Spacebar" ||
 			e.keyCode === 13 || e.keyCode === 32) && closestTip(e.target)) hideTip();
-	});
+	}, true); /* capture: the overlays keep their keys from the document */
 
 	/* ============================================================
 	 * Variant resolution + apply.

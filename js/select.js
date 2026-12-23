@@ -100,6 +100,11 @@
 		if (shouldSkip(select)) return;
 		select.setAttribute("data-cqb-enhanced", "1");
 		select.classList.add("cqb-native");
+		/* Out of the Tab order and unseen by screen readers: the trigger stands for
+		 * it. A click on its label, or core focusing it, goes to the trigger. */
+		select.tabIndex = -1;
+		select.setAttribute("aria-hidden", "true");
+		select.addEventListener("focus", function () { trigger.focus(); });
 
 		/* ruTorrent's language picker lists each language in its own native name,
 		 * so enrich it with English (+ active-UI) search terms. */

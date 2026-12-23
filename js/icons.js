@@ -243,11 +243,12 @@
 	}
 	function renderRow(el) {
 		var row = parseRow(el);
-		if (!row || row.name === "nlb") return; // nlb bucket is owned by sidebar.css
+		if (!row) return;
 		var key = row.kind + ":" + row.name;
 		ensureLib().then(function () {
 			var pick = loadStore()[key];
 			if (pick && pick.icon && libMap[pick.icon]) { applyMask(el, pick.icon, pick.tint); return; }
+			if (row.name === "nlb") { clearMask(el); return; } // "No label": sidebar.css has its default glyph
 			detectImage(row.kind, row.name).then(function (res) {
 				if (res.kind === "custom") { clearMask(el); return; } // real upload / favicon
 				if (row.kind === "label") {
@@ -415,8 +416,6 @@
 		var tabUpload = el("button", "cqb-tab", { type: "button", role: "tab", "aria-selected": "false" });
 		tabUpload.textContent = t("cqb_icons_tab_upload", "Upload image");
 		tabs.appendChild(tabIcons); tabs.appendChild(tabUpload);
-		/* No upload target without the backing plugin: show glyphs only. */
-		if (!tracklabelsInstalled()) { tabUpload.hidden = true; tabUpload.style.display = "none"; }
 
 		/* --- icons panel --- */
 		var iconsPanel = el("div", "cqb-panel");
@@ -953,6 +952,11 @@
 			p.searchInput.value = "";
 			p.fileInput.value = ""; // else picking the same file again fires no change
 			setUploadPreview(null);
+			/* Glyphs only without the plugin that stores images, and for "No label",
+			 * whose sidebar.css glyph covers any image. */
+			var canUpload = tracklabelsInstalled() && name !== "nlb";
+			p.tabUpload.hidden = !canUpload;
+			p.tabUpload.style.display = canUpload ? "" : "none";
 			selectTab("icons");
 			renderChips();
 			renderSwatches();

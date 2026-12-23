@@ -96,14 +96,15 @@
 		var cbs = langReadyCbs; langReadyCbs = [];
 		for (var i = 0; i < cbs.length; i++) { try { cbs[i](); } catch (e) { /* ditto */ } }
 	}
-	function activeLang() {
+	function uiLang() {
 		var code = "";
 		try {
 			if (typeof GetActiveLanguage === "function") code = String(GetActiveLanguage() || "").toLowerCase();
 		} catch (e) { code = ""; }
-		if (LANG_ALIAS[code]) code = LANG_ALIAS[code];
-		return LANG_SUPPORTED.indexOf(code) !== -1 ? code : "en";
+		return LANG_ALIAS[code] || code;
 	}
+	function hasCatalog() { return LANG_SUPPORTED.indexOf(uiLang()) !== -1; }
+	function activeLang() { return hasCatalog() ? uiLang() : "en"; }
 	/* Load one lang/<code>.js and call done() once it has executed OR failed.
 	 * The ?cqb=<stamp> key busts the browser cache on any catalog change. */
 	function loadLangFile(code, done) {
@@ -297,6 +298,9 @@
 		 * key its own same-origin fetches (e.g. the changelog files) the same way
 		 * the loader keys CSS/JS, and an update never serves a stale file. */
 		rev: CQB_REV,
+		/* False when the skin has no catalog for the interface language: its own
+		 * strings are then English, and ruTorrent's are the translated ones. */
+		hasCatalog: hasCatalog(),
 		/* Append ctrl to parent, with the custom trigger select.js put after a
 		 * <select> when it ran first, so the enhanced control moves whole. */
 		appendControl: function (parent, ctrl) {

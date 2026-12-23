@@ -79,7 +79,10 @@
 		if (!node) return;
 		var a = (node.matches && node.matches("a")) ? node : node.querySelector("a");
 		var host = a || node;
-		var txt = host.getAttribute("title") || label(host.id) || "";
+		/* The global tooltip migrator has usually moved the core title= already. */
+		var core = host.getAttribute("title") || host.getAttribute("data-cqb-tip");
+		var own = label(host.id);
+		var txt = (cqb.hasCatalog ? own || core : core || own) || "";
 		if (txt) cqb.tooltip(host, txt.replace(/\.\.\.$/, "").trim());
 	}
 

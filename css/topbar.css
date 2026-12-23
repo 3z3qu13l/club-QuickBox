@@ -223,10 +223,11 @@
 	background-color: transparent;
 }
 
-/* The mobile-only text labels plugins append next to their glyph (but keep
- * the Add action's own label). */
+/* The mobile-only text labels the core and plugins append next to their glyph
+ * (but keep the Add action's own label). They carry Bootstrap's .d-inline,
+ * itself !important. */
 #t a.cqb-btn > span:not(.cqb-add-label) {
-	display: none;
+	display: none !important;
 }
 
 #t div.nav-icon {

@@ -364,7 +364,15 @@
 	 * nodes and new title= attributes, and drive the one tooltip by delegation
 	 * (400ms hover delay, keyboard focus shows it, Escape or blur hides it). */
 	function closestTip(node) {
-		return node && node.closest ? node.closest("[data-cqb-tip]") : null;
+		var el = node && node.closest ? node.closest("[data-cqb-tip]") : null;
+		/* ruTorrent clears a table cell's tooltip by removing a title= that was
+		 * already moved here, which no observer sees: in an emptied cell the tip is
+		 * the old text, so drop it and fall back to the row's. */
+		if (el && el.tagName === "TD" && el.closest(".stable-body") && !el.textContent.trim()) {
+			el.removeAttribute("data-cqb-tip");
+			return closestTip(el.parentNode);
+		}
+		return el;
 	}
 	migrateTree(document.body || root);
 	if (window.MutationObserver) {
@@ -389,7 +397,7 @@
 		if (el) scheduleTip(el, e.clientX);
 	});
 	document.addEventListener("mouseout", function (e) {
-		if (closestTip(e.target) === tipTarget && tipTarget) hideTip();
+		if (tipTarget && tipTarget.contains(e.target)) hideTip();
 	});
 	document.addEventListener("focusin", function (e) {
 		var el = closestTip(e.target);

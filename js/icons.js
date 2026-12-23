@@ -394,6 +394,7 @@
 		var panel = el("div", "cqb-picker");
 		panel.setAttribute("role", "dialog");
 		panel.setAttribute("aria-modal", "true");
+		panel.setAttribute("tabindex", "-1"); // a click between controls keeps the focus, and its keys, in the picker
 		panel.setAttribute("aria-label", t("cqb_icons_choose", "Choose icon"));
 
 		/* head */
@@ -717,6 +718,7 @@
 			window.addEventListener("resize", onMove);
 			window.addEventListener("scroll", onMove, true);
 			panel.addEventListener("keydown", function (e) {
+				e.stopPropagation(); // same as the picker's own keys, see wirePicker
 				if (e.key === "Escape") { e.preventDefault(); close(true); return; }
 				var idx = options.indexOf(document.activeElement);
 				if (e.key === "ArrowDown") { e.preventDefault(); (options[idx + 1] || options[0]).focus(); }
@@ -728,7 +730,7 @@
 		btn.addEventListener("click", function () { if (panel) close(true); else open(); });
 		btn.addEventListener("keydown", function (e) {
 			if (!panel && (e.key === "Enter" || e.key === " " || e.key === "Spacebar" || e.key === "ArrowDown")) { e.preventDefault(); open(); }
-			else if (panel && e.key === "Escape") { e.preventDefault(); close(true); }
+			else if (panel && e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(true); }
 		});
 	}
 
@@ -912,14 +914,26 @@
 			if (p.gridWrap.scrollTop + p.gridWrap.clientHeight >= p.gridWrap.scrollHeight - 120) appendTiles();
 		});
 		p.panel.addEventListener("keydown", function (e) {
+			/* ruTorrent's document handlers would take these keys for the page behind:
+			 * Esc closes its dialog or clears the search, Del removes the selected
+			 * torrents, Ctrl+A selects them all. */
+			e.stopPropagation();
 			if (e.key === "Escape") { e.preventDefault(); closePicker(); return; }
 			if (e.key !== "Tab") return;
 			var f = focusables();
 			if (!f.length) return;
 			var first = f[0], last = f[f.length - 1];
-			if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+			if (e.shiftKey && (document.activeElement === first || document.activeElement === p.panel)) { e.preventDefault(); last.focus(); }
 			else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
 		});
+		/* Picking a tint or a category rebuilds its button, which drops the focus to
+		 * <body>: the keys would then skip the panel and reach the page behind. */
+		document.addEventListener("keydown", function (e) {
+			if (e.target !== document.body || !p.backdrop.classList.contains("is-open")) return;
+			e.stopPropagation();
+			if (e.key === "Escape") { e.preventDefault(); closePicker(); }
+			else p.panel.focus();
+		}, true);
 	}
 
 	function openPicker(kind, name) {

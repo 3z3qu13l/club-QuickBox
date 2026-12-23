@@ -407,7 +407,7 @@
 		if (e.key === "Escape" || e.keyCode === 27) { hideTip(); return; }
 		if ((e.key === "Enter" || e.key === " " || e.key === "Spacebar" ||
 			e.keyCode === 13 || e.keyCode === 32) && closestTip(e.target)) hideTip();
-	});
+	}, true); /* capture: the overlays keep their keys from the document */
 
 	/* ============================================================
 	 * Variant resolution + apply.

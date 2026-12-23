@@ -586,23 +586,7 @@
 			 * it, and the window cap in about.css keeps the header on screen. */
 			theDialogManager.make("cqbWhatsNew", t("cqb_wn_title", "What's new in club-QuickBox"), wnBody);
 		} catch (e) { return false; }
-		installEsc();
 		return true;
-	}
-
-	/* Escape closes the dialog when it is open (the non-modal core path does not
-	 * bind it); installed once. */
-	function installEsc() {
-		if (window.cqbWnEsc) return;
-		window.cqbWnEsc = true;
-		document.addEventListener("keydown", function (e) {
-			if (e.key !== "Escape" && e.keyCode !== 27) return;
-			var dlg = document.getElementById("cqbWhatsNew");
-			/* Hidden shows as display:none (set by the manager's hide); a fixed-
-			 * positioned window has no offsetParent, so that cannot gate this. */
-			if (!dlg || dlg.style.display === "none") return;
-			try { theDialogManager.hide("cqbWhatsNew"); } catch (ex) { /* hide is best-effort */ }
-		}, true);
 	}
 
 	/* "swizzin: run <cmd> ..." with the command as inline code, from a

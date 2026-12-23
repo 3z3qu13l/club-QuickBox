@@ -415,13 +415,17 @@
 		palInput.addEventListener("input", function () { buildPalette(palInput.value); });
 		palInput.addEventListener("keydown", paletteKeydown);
 		palEl.addEventListener("mousedown", function (e) { if (e.target === palEl) closePalette(); });
+		/* A click beside the field must not take the focus, and so Esc, out of it. */
+		panel.addEventListener("mousedown", function (e) { if (e.target !== palInput) e.preventDefault(); });
 	}
 
 	function paletteKeydown(e) {
 		if (e.key === "ArrowDown") { e.preventDefault(); setActive(palActive + 1); }
 		else if (e.key === "ArrowUp") { e.preventDefault(); setActive(palActive - 1); }
 		else if (e.key === "Enter") { e.preventDefault(); runActive(); }
-		else if (e.key === "Escape") { e.preventDefault(); closePalette(); }
+		/* stopPropagation: ruTorrent's document Esc handler would also clear the
+		 * search or close the dialog behind. */
+		else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closePalette(); }
 	}
 
 	function openPalette() {

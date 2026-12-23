@@ -820,3 +820,4 @@ button.cqb-row-edit:hover,
 button.cqb-row-edit:active {
 	background-color: var(--qb-surface-3);
 }
+	color: var(--qb-primary-fg);

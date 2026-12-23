@@ -549,7 +549,7 @@
 			var thead = document.createElement("thead");
 			var htr = document.createElement("tr");
 			[[L("cqb_tracker", "Tracker"), ""], [L("cqb_enabled", "Enabled"), "cqb-col-en"],
-			 [L("Autologin", "Autologin"), "cqb-col-auto"], [L("Login", "Login"), ""], [L("Password", "Password"), ""]]
+			 [L("accAuto", "Autologin"), "cqb-col-auto"], [L("accLogin", "Login"), ""], [L("accPassword", "Password"), ""]]
 				.forEach(function (c) { var th = document.createElement("th"); th.textContent = c[0]; if (c[1]) th.className = c[1]; htr.appendChild(th); });
 			thead.appendChild(htr);
 			var tbody = document.createElement("tbody");
@@ -670,7 +670,7 @@
 		var btns = bar.querySelectorAll("button");
 		for (var i = 0; i < btns.length; i++) {
 			if (!btns[i].classList.contains("Cancel") && !btns[i].dataset.cqbSave) {
-				btns[i].textContent = L("Save", "Save");
+				btns[i].textContent = L("cqb_save", "Save");
 				btns[i].dataset.cqbSave = "1";
 			}
 		}
@@ -700,6 +700,22 @@
 		}
 	}
 
+	/* Closing the dialog hides the focused element: give the focus back to the
+	 * one that opened it. Keyboard only: after a mouse click, ruTorrent ignores
+	 * Del and Ctrl+A while a toolbar link keeps the focus. */
+	function restoreFocusOnClose() {
+		if (!window.theDialogManager || !theDialogManager.addHandler) return;
+		var opener = null;
+		theDialogManager.addHandler("stg", "beforeShow", function () {
+			var a = document.activeElement;
+			opener = a && a !== document.body && a.matches(":focus-visible") ? a : null;
+		});
+		theDialogManager.addHandler("stg", "afterHide", function () {
+			if (opener && opener.isConnected) opener.focus();
+			opener = null;
+		});
+	}
+
 	function start() {
 		navEl = document.querySelector("#stg_c .lm.list-group");
 		pagesEl = document.querySelector("#stg-pages");
@@ -707,6 +723,7 @@
 		navObs = new MutationObserver(function () { sync(); });
 		pagesObs = new MutationObserver(function () { sync(); });
 		sync();
+		restoreFocusOnClose();
 		return true;
 	}
 

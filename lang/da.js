@@ -23,6 +23,7 @@ theUILang.cqb_decimals_hint  = "Lad en celle stå tom for at arve standarden.";
 theUILang.cqb_filter_trackers = "Filtrér trackers";
 theUILang.cqb_tracker        = "Tracker";
 theUILang.cqb_enabled        = "Aktiveret";
+theUILang.cqb_save           = "Gem";
 theUILang.cqb_grp_hashing    = "Hashing";
 theUILang.cqb_grp_preload    = "Preload";
 theUILang.cqb_grp_buffers    = "Buffere";
@@ -43,7 +44,6 @@ theUILang.qbBrowse          = "Gennemse";
 
 /* Add / Create / task-console dialogs (dialogs.js). */
 theUILang.cqb_add_drop_hint   = "Træk .torrent-filer hertil eller {browse}";
-theUILang.cqb_tl_drop_hint    = "Træk en .png hertil eller {browse}";
 theUILang.cqb_mi_general      = "Generelt";
 theUILang.cqb_task_mediainfo  = "Media Info";
 theUILang.cqb_task_screenshots = "Skærmbilleder";

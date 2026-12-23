@@ -23,6 +23,7 @@ theUILang.cqb_decimals_hint  = "Eine Zelle leer lassen, um den Standard zu über
 theUILang.cqb_filter_trackers = "Tracker filtern";
 theUILang.cqb_tracker        = "Tracker";
 theUILang.cqb_enabled        = "Aktiviert";
+theUILang.cqb_save           = "Speichern";
 theUILang.cqb_grp_hashing    = "Hashing";
 theUILang.cqb_grp_preload    = "Preload";
 theUILang.cqb_grp_buffers    = "Puffer";
@@ -43,7 +44,6 @@ theUILang.qbBrowse          = "Durchsuchen";
 
 /* Add / Create / task-console dialogs (dialogs.js). */
 theUILang.cqb_add_drop_hint   = ".torrent-Dateien hierher ziehen oder {browse}";
-theUILang.cqb_tl_drop_hint    = "Eine .png hierher ziehen oder {browse}";
 theUILang.cqb_mi_general      = "Allgemein";
 theUILang.cqb_task_mediainfo  = "Media Info";
 theUILang.cqb_task_screenshots = "Screenshots";

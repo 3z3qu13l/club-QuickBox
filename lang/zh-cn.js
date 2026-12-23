@@ -23,6 +23,7 @@ theUILang.cqb_decimals_hint  = "留空单元格以继承默认值。";
 theUILang.cqb_filter_trackers = "筛选 Tracker";
 theUILang.cqb_tracker        = "Tracker";
 theUILang.cqb_enabled        = "已启用";
+theUILang.cqb_save           = "保存";
 theUILang.cqb_grp_hashing    = "哈希校验";
 theUILang.cqb_grp_preload    = "预加载";
 theUILang.cqb_grp_buffers    = "缓冲区";
@@ -43,7 +44,6 @@ theUILang.qbBrowse          = "浏览";
 
 /* Add / Create / task-console dialogs (dialogs.js). */
 theUILang.cqb_add_drop_hint   = "将 .torrent 文件拖到此处或 {browse}";
-theUILang.cqb_tl_drop_hint    = "将 .png 拖到此处或 {browse}";
 theUILang.cqb_mi_general      = "常规";
 theUILang.cqb_task_mediainfo  = "Media Info";
 theUILang.cqb_task_screenshots = "截图";

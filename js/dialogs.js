@@ -19,8 +19,7 @@
 
 	/* Wire a drop-zone + file-chip pair onto a native file input without
 	 * replacing it: drag/drop fills the input's FileList, chips reflect the
-	 * selection, and the input's own change handlers still fire. Shared by
-	 * Add Torrent and the tracker-icon upload so the two never diverge. */
+	 * selection, and the input's own change handlers still fire. */
 	function wireDropzone(zone, chips, fileInput, opts) {
 		opts = opts || {};
 		function setFiles(fileList) {
@@ -48,7 +47,7 @@
 			e.stopPropagation();
 			zone.classList.remove("cqb-dragover");
 			var f = e.dataTransfer && e.dataTransfer.files;
-			if (f && f.length) setFiles(opts.multiple ? f : [f[0]]);
+			if (f && f.length) setFiles(f);
 		});
 		function renderChips() {
 			chips.textContent = "";
@@ -329,7 +328,10 @@
 		formFile.classList.add("cqb-file-tucked");
 
 		/* Drag/drop feeds the native FileList; chips reflect it; Add re-syncs. */
-		var dz = wireDropzone(zone, chips, fileInput, { multiple: true, onChange: function () { syncAdd(); } });
+		var dz = wireDropzone(zone, chips, fileInput, { onChange: function () {
+			if (fileInput.files && fileInput.files.length) setSrc("file");
+			syncAdd();
+		} });
 
 		/* Segmented toggle: show one panel at a time, keeping the other's value. */
 		function setSrc(mode) {
@@ -483,32 +485,34 @@
 	function enhanceTaskConsole() {
 		var dlg = document.getElementById("tskConsole");
 		if (!dlg || dlg.getAttribute("data-cqb-tsk") === "1") return false;
-		if (!window.theWebUI || typeof theWebUI.startConsoleTask !== "function") return false;
+		if (!window.theWebUI || typeof theWebUI.getConsoleTask !== "function") return false;
 		var header = document.getElementById("tskConsole-header");
 		var log = document.getElementById("tskcmdlog");
 		var headerBar = dlg.querySelector(".dlg-header");
 		if (!header || !log || !headerBar) return false;
 		dlg.setAttribute("data-cqb-tsk", "1");
 
+		/* Keyed by the task names the plugins pass; the screenshots plugin's is "ffmpeg". */
 		var LABELS = {
-			mediainfo: t("cqb_task_mediainfo", "Media Info"), screenshots: t("cqb_task_screenshots", "Screenshots"),
+			mediainfo: t("cqb_task_mediainfo", "Media Info"), ffmpeg: t("cqb_task_screenshots", "Screenshots"),
 			create: t("cqb_task_create", "Create Torrent"), unpack: t("cqb_task_unpack", "Unpack")
 		};
-		var ctx = { task: "", title: t("cqb_task_title", "Task"), sub: "", status: "running" };
+		var ctx = { fg: null, task: "", title: t("cqb_task_title", "Task"), sub: "" };
 
 		var showRaw = false;
 
-		/* Capture the task name/title as each console task starts, and reset
-		 * the Media Info view so a fresh run always opens Formatted. */
-		var origStart = theWebUI.startConsoleTask;
-		theWebUI.startConsoleTask = function (taskName) {
-			ctx.task = taskName || "";
-			ctx.title = LABELS[taskName] || (window.theUILang && theUILang[taskName]) || t("cqb_task_title", "Task");
+		/* Follow the task the console shows. Core makes a new task object for each
+		 * start and for each task reopened from the Tasks tab, so a new object means
+		 * a new title, and a Media Info view back on Formatted. */
+		function syncTask() {
+			var fg = theWebUI.getConsoleTask() || {};
+			if (fg === ctx.fg) return;
+			ctx.fg = fg;
+			ctx.task = fg.name || "";
+			ctx.title = LABELS[fg.name] || (window.theUILang && theUILang[fg.name]) || t("cqb_task_title", "Task");
 			ctx.sub = "";
 			showRaw = false;
-			seg.style.display = "none";
-			return origStart.apply(this, arguments);
-		};
+		}
 
 		/* Thin running-progress bar under the header. */
 		var bar = document.createElement("div");
@@ -566,6 +570,16 @@
 			return out;
 		}
 
+		/* Copy and Save Log read the log's innerText, which has no line break while
+		 * the Formatted view hides the log. */
+		var tasks = window.thePlugins && thePlugins.get ? thePlugins.get("_task") : null;
+		if (tasks && typeof tasks.readConsoleLog === "function") {
+			var coreReadLog = tasks.readConsoleLog;
+			tasks.readConsoleLog = function () {
+				return log.style.display === "none" ? logText(log) : coreReadLog.apply(this, arguments);
+			};
+		}
+
 		function renderMI() {
 			if (ctx.task !== "mediainfo") {
 				seg.style.display = "none";
@@ -590,7 +604,7 @@
 					if (/complete name|file name/i.test(r.k) && !ctx.sub) ctx.sub = basename(r.v);
 				});
 			});
-			renderHeader(ctx.status);
+			renderHeader();
 			miWrap.innerHTML = "";
 			sections.forEach(function (s) {
 				var card = document.createElement("div");
@@ -625,31 +639,30 @@
 			return !!(set && getComputedStyle(set).display !== "none" && e && (e.textContent || "").trim());
 		}
 
-		function statusFromText(txt) {
-			if (window.theUILang && txt === theUILang.tskCommandDone) return "done";
-			if (window.theUILang && txt === theUILang.tskCommand) return "running";
-			return null;
+		/* Core keeps the exit code on the task: negative while it runs. */
+		function taskStatus() {
+			if (!(ctx.fg && ctx.fg.status >= 0)) return "running";
+			return (ctx.fg.status > 0 || errorsPresent()) ? "failed" : "done";
 		}
 
 		/* Footer: one row. Copy and Save Log keep their text (a glyph is added
 		 * in CSS by id); the dismiss reads Close and goes primary when done. */
-		function decorateFooter() {
-			if (ctx.task !== "screenshots") {
+		function decorateFooter(status) {
+			if (ctx.task !== "ffmpeg") {
 				var sc = dlg.querySelectorAll(".scplay");
 				Array.prototype.forEach.call(sc, function (b) { b.style.display = "none"; });
 			}
 			var close = document.getElementById("tskCancel");
 			if (close) {
 				close.classList.add("cqb-primary");
-				close.textContent = (ctx.status === "running")
+				close.textContent = (status === "running")
 					? t("Cancel", "Cancel")
 					: t("cqb_close", "Close");
 			}
 		}
 
-		function renderHeader(status) {
-			if (status === "done" && errorsPresent()) status = "failed";
-			ctx.status = status;
+		function renderHeader() {
+			var status = taskStatus();
 			hObs.disconnect();
 			header.textContent = "";
 			var ttl = document.createElement("span");
@@ -669,19 +682,24 @@
 				: status === "failed" ? t("cqb_task_failed", "Failed") : t("cqb_task_done", "Done");
 			header.appendChild(pill);
 			dlg.classList.toggle("cqb-task-running", status === "running");
-			decorateFooter();
+			decorateFooter(status);
 			hObs.observe(header, { childList: true, subtree: true, characterData: true });
 		}
 
 		var hObs = new MutationObserver(function () {
 			if (header.querySelector(".cqb-task-status-pill")) return;
-			var s = statusFromText((header.textContent || "").trim());
-			renderHeader(s || "running");
+			syncTask();
+			/* Any text but core's two status lines is the plugin's own ("Screenshot
+			 * 1/3"): keep it as the subtitle. */
+			var txt = (header.textContent || "").trim(), lang = window.theUILang || {};
+			if (txt && txt !== lang.tskCommand && txt !== lang.tskCommandDone) ctx.sub = txt;
+			renderHeader();
 		});
 		hObs.observe(header, { childList: true, subtree: true, characterData: true });
 
 		var lObs = new MutationObserver(function () {
-			if (ctx.task === "mediainfo") renderMI();
+			syncTask();
+			renderMI();
 		});
 		lObs.observe(log, { childList: true, subtree: true, characterData: true });
 
@@ -765,6 +783,11 @@
 			cp.getRecentTrackers.__cqbWrapped = true;
 		}
 		renderChips();
+		/* The first list may be requested before the wrap above, and answered after
+		 * renderChips(): read it again on each open. */
+		if (window.theDialogManager && theDialogManager.addHandler) {
+			theDialogManager.addHandler("tcreate", "afterShow", renderChips);
+		}
 
 		/* Hide the core recent-trackers dropdown + delete button; chips replace them. */
 		var rtBtn = document.getElementById("recentTrackers");
@@ -847,18 +870,12 @@
 			else otherFs.appendChild(opts);
 		}
 
-		/* Footer: a primary "Create torrent" (no ellipsis), off until a source
-		 * is set. The core submit handler stays on the same button. */
+		/* Footer: a primary "Create torrent" (no ellipsis). The core submit
+		 * handler stays on the same button and refuses an empty source. */
 		createBtn.textContent = t("cqb_create_torrent", "Create torrent");
 		/* Cancel secondary first, the primary Create torrent rightmost. */
 		var footer = createBtn.closest(".buttons-list");
 		if (footer) footer.appendChild(createBtn);
-		function syncCreate() { createBtn.disabled = !pathEdit.value.trim(); }
-		pathEdit.addEventListener("input", syncCreate);
-		if (window.theDialogManager && theDialogManager.addHandler) {
-			theDialogManager.addHandler("tcreate", "afterShow", syncCreate);
-		}
-		syncCreate();
 
 		return true;
 	}
@@ -924,7 +941,7 @@
 	 * colons trimmed from the RENDERED text here (never the lang source). */
 	var FORM_DIALOGS = [
 		"dlg_datadir", "tegLoadTorrents", "dlgLoadTorrents", "dlgProps", "tedit",
-		"dlg_unpack", "tracklabels-dialog", "dlgAddRSS", "dlgEditRSS",
+		"dlg_unpack", "dlgAddRSS", "dlgEditRSS",
 		"dlgAddRSSGroup", "dlgEditFilters", "dlgEditRatioRules", "dlgLabel"
 	];
 
@@ -962,57 +979,6 @@
 		help.className = "cqb-help";
 		help.textContent = m[2].trim();
 		fs.appendChild(help);
-	}
-
-	/* Tracker/label icon upload: swap the native grey file control for the
-	 * same drop-zone + chip pattern Add Torrent uses, keeping the plugin's
-	 * FormData upload handler wired to the untouched native input. */
-	function enhanceTrackLabels() {
-		var dlg = document.getElementById("tracklabels-dialog");
-		if (!dlg || dlg.getAttribute("data-cqb-tl") === "1") return;
-		var fileInput = document.getElementById("tracklabels-dialog-uploadfile");
-		if (!fileInput) return;
-		dlg.setAttribute("data-cqb-tl", "1");
-
-		var fieldCol = fileInput.closest("[class*='col-']") || fileInput.parentNode;
-		var labelCol = fileInput.closest(".row")
-			? fileInput.closest(".row").querySelector('label[for="tracklabels-dialog-uploadfile"]')
-			: null;
-		var labelColWrap = labelCol ? labelCol.closest("[class*='col-']") : null;
-
-		var zone = document.createElement("label");
-		zone.className = "cqb-dropzone";
-		zone.setAttribute("for", "tracklabels-dialog-uploadfile");
-		var zi = document.createElement("span");
-		zi.className = "cqb-dropzone-icon";
-		zi.setAttribute("aria-hidden", "true");
-		var zh = document.createElement("span");
-		zh.className = "cqb-dropzone-hint";
-		var browse = document.createElement("span");
-		browse.className = "cqb-dropzone-browse";
-		browse.textContent = t("cqb_browse_link", "browse");
-		var parts = t("cqb_tl_drop_hint", "Drag a .png here or {browse}").split("{browse}");
-		zh.appendChild(document.createTextNode(parts[0]));
-		zh.appendChild(browse);
-		if (parts[1]) zh.appendChild(document.createTextNode(parts[1]));
-		zone.appendChild(zi);
-		zone.appendChild(zh);
-
-		var chips = document.createElement("div");
-		chips.className = "cqb-chips";
-
-		/* The drop-zone spans the full width; the old label column is dropped. */
-		if (fieldCol) {
-			fieldCol.classList.add("cqb-tl-filecol");
-			fieldCol.appendChild(zone);
-			fieldCol.appendChild(chips);
-		}
-		if (labelColWrap) labelColWrap.classList.add("cqb-file-tucked");
-		fileInput.classList.add("cqb-file-tucked");
-
-		/* The native change is already bound to the plugin's updateButtons; the
-		 * helper's dispatched change keeps that enablement logic firing. */
-		wireDropzone(zone, chips, fileInput, { multiple: false });
 	}
 
 	/* CSS :empty misses a list that still holds a whitespace text node (the core
@@ -1277,7 +1243,6 @@
 		try { enhanceAddOpts("dlgLoadTorrents", ["RSSnot_add_path", "RSStorrents_start_stopped"]); } catch (e) { /* never break the dialog */ }
 		try { enhanceAddOpts("tegLoadTorrents", ["tegnot_add_path", "tegtorrents_start_stopped", "tegfast_resume"]); } catch (e) { /* never break the dialog */ }
 		try { enhanceUnpack(); } catch (e) { /* never break the dialog */ }
-		try { enhanceTrackLabels(); } catch (e) { /* never break the dialog */ }
 		try { enhanceEditTorrent(); } catch (e) { /* never break the dialog */ }
 		try { enhanceEmptyStates(); } catch (e) { /* never break the dialog */ }
 		try { decorateConfirms(); normalizeFooters(); } catch (e) { /* never break the dialog */ }
@@ -1291,7 +1256,6 @@
 		return enhanced("tadd", "data-cqb-add") &&
 			enhanced("tskConsole", "data-cqb-tsk") &&
 			enhanced("tcreate", "data-cqb-create") &&
-			enhanced("tracklabels-dialog", "data-cqb-tl") &&
 			enhanced("dlgEditFilters", "data-cqb-form");
 	}
 

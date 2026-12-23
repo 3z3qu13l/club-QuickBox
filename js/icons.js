@@ -404,7 +404,7 @@
 		var title = el("div", "cqb-picker-title"); title.textContent = t("cqb_icons_choose", "Choose icon");
 		var sub = el("div", "cqb-picker-sub");
 		headText.appendChild(title); headText.appendChild(sub);
-		var close = el("button", "cqb-picker-close", { type: "button", "aria-label": t("Close", "Close") });
+		var close = el("button", "cqb-picker-close", { type: "button", "aria-label": t("cqb_close", "Close") });
 		head.appendChild(headIcon); head.appendChild(headText); head.appendChild(close);
 
 		/* tabs */

@@ -392,12 +392,15 @@
 			subtree: true, childList: true, attributes: true, attributeFilter: ["title"]
 		});
 	}
+	var tap = null, tapShown = false; /* the touch under way; its tip is on screen */
 	document.addEventListener("mouseover", function (e) {
 		var el = closestTip(e.target);
+		if (el && el !== tipShownFor) tapShown = false;
 		if (el) scheduleTip(el, e.clientX);
 	});
 	document.addEventListener("mouseout", function (e) {
-		if (tipTarget && tipTarget.contains(e.target)) hideTip();
+		/* After a tap the browser may send the mouse back to where it rested. */
+		if (!tapShown && tipTarget && tipTarget.contains(e.target)) hideTip();
 	});
 	document.addEventListener("focusin", function (e) {
 		var el = closestTip(e.target);
@@ -412,10 +415,24 @@
 	 * aria-expanded guard in showTip keeps it from reappearing while the menu is
 	 * open. */
 	document.addEventListener("pointerdown", function (e) {
-		if (closestTip(e.target)) hideTip();
+		var touch = e.pointerType === "touch";
+		tapShown = false;
+		tap = touch ? { x: e.clientX, y: e.clientY, was: tipShownFor } : null;
+		if (touch || closestTip(e.target)) hideTip();
+	});
+	/* The status bar keeps the disk, CPU and port details in tooltips. A finger
+	 * cannot hover and ruTorrent's own tap bubble reads the title= moved here, so a
+	 * tap shows the tip and a second one closes it. A drag scrolls the bar. */
+	document.addEventListener("pointerup", function (e) {
+		if (!tap || Math.abs(e.clientX - tap.x) > 10 || Math.abs(e.clientY - tap.y) > 10) return;
+		var el = closestTip(e.target);
+		if (!el || !el.closest("#StatusBar") || el === tap.was) return;
+		showTip(el, e.clientX);
+		tapShown = true;
 	});
 	document.addEventListener("click", function (e) {
-		if (closestTip(e.target)) hideTip();
+		/* The click of the tap that has just shown the tip must not close it. */
+		if (!tapShown && closestTip(e.target)) hideTip();
 	});
 	document.addEventListener("keydown", function (e) {
 		if (e.key === "Escape" || e.keyCode === 27) { hideTip(); return; }

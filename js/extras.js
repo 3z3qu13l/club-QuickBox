@@ -75,9 +75,11 @@
 		}
 		if (typeof theWebUI === "undefined" || !theWebUI) return;
 		/* Open the add dialog first: its beforeShow clears #torrent_file, so
-		 * the files must be injected afterwards. show() is idempotent. */
+		 * the files must be injected afterwards. It also resets the label and the
+		 * options, so a dialog already open is only brought to the front. */
 		if (typeof theDialogManager !== "undefined" && theDialogManager && typeof theDialogManager.show === "function") {
-			theDialogManager.show("tadd");
+			if (theDialogManager.visible.indexOf("tadd") >= 0) theDialogManager.bringToTop("tadd");
+			else theDialogManager.show("tadd");
 		} else if (typeof theWebUI.showAdd === "function") {
 			theWebUI.showAdd();
 		}

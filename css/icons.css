@@ -745,6 +745,22 @@ panel-label[data-cqb-mask][selected]::part(icon) {
 	line-height: 1.5;
 }
 
+/* Short screens: the picker takes the full height and its fixed rows tighten,
+ * so the grid (the lazy-loading scroller, hence never the panel) keeps room. */
+@media (max-height: 560px) {
+	.cqb-picker-backdrop { padding: 8px 16px; }
+	.cqb-picker { max-height: 100%; }
+	.cqb-picker-head { align-items: center; padding: 6px 18px; }
+	.cqb-picker-head-icon { display: none; }
+	.cqb-picker-head-text { display: flex; align-items: baseline; gap: 8px; }
+	.cqb-tab { height: 32px; }
+	.cqb-picker-controls { display: flex; gap: 10px; padding: 6px 18px; }
+	.cqb-pk-search { flex: 0 1 200px; }
+	.cqb-cat-chips { flex: 1 1 0; min-width: 0; margin-top: 0; }
+	.cqb-tintbar { padding: 4px 18px; }
+	.cqb-picker-foot { padding: 6px 18px; }
+}
+
 /* ============================================================
  * 3. Core button state-rule neutraliser
  * ------------------------------------------------------------
@@ -814,6 +830,7 @@ button.cqb-row-edit {
 .cqb-picker .cqb-btn-primary:hover,
 .cqb-picker .cqb-btn-primary:active {
 	background-color: var(--qb-primary);
+	color: var(--qb-primary-fg);
 }
 
 button.cqb-row-edit:hover,

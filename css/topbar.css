@@ -50,6 +50,12 @@
 		flex-wrap: nowrap;
 	}
 
+	/* Let the row get narrower than its content, so the search field can shrink. */
+	#t .navbar-collapse,
+	#t .navbar-nav {
+		min-width: 0;
+	}
+
 	#t #rc {
 		margin-left: auto;
 	}
@@ -168,11 +174,19 @@
 	}
 }
 
+/* No rail below the desktop breakpoint, where the sidebar is a drawer. */
+@media (max-width: 767.98px) {
+	#t .cqb-nav-toggle {
+		display: none;
+	}
+}
+
 /* ============================================================
  * Icon buttons -- 36px hit target, 18px glyph, token tint.
  * ============================================================ */
 #t a.cqb-btn {
 	position: relative;
+	flex: none;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -223,10 +237,11 @@
 	background-color: transparent;
 }
 
-/* The mobile-only text labels plugins append next to their glyph (but keep
- * the Add action's own label). */
+/* The mobile-only text labels the core and plugins append next to their glyph
+ * (but keep the Add action's own label). They carry Bootstrap's .d-inline,
+ * itself !important. */
 #t a.cqb-btn > span:not(.cqb-add-label) {
-	display: none;
+	display: none !important;
 }
 
 #t div.nav-icon {
@@ -364,7 +379,8 @@
 	display: inline-flex;
 	align-items: center;
 	gap: 6px;
-	flex: none;
+	flex: 0 1 auto;
+	min-width: 0;
 }
 
 /* Search field: one bordered box, leading icon inside, trailing hint chip. */
@@ -372,6 +388,9 @@
 	display: inline-flex;
 	align-items: center;
 	gap: 7px;
+	/* The one control of the bar that gives way when the others need room. */
+	flex: 0 1 auto;
+	min-width: 72px;
 	width: 260px;
 	height: 36px;
 	padding: 0 10px;
@@ -672,5 +691,37 @@
 
 	.cqb-topbar-spark {
 		display: none;
+	}
+}
+
+/* Narrower, the bar drops what is shown elsewhere (the rates are in the status
+ * bar) so Settings, Help and Log off stay on screen. */
+@media (max-width: 1150px) {
+	.cqb-kbd {
+		display: none;
+	}
+}
+
+@media (min-width: 768px) and (max-width: 1150px) {
+	.cqb-speed {
+		display: none;
+	}
+}
+
+@media (min-width: 768px) and (max-width: 1023.98px) {
+	.cqb-brand,
+	.cqb-tb-sep {
+		display: none;
+	}
+}
+
+@media (min-width: 768px) and (max-width: 860px) {
+	/* font-size, not display: the text stays the button's accessible name. */
+	#t a#mnu_add.cqb-add-primary {
+		gap: 0;
+	}
+
+	.cqb-add-label {
+		font-size: 0;
 	}
 }

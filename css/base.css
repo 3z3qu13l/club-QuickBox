@@ -345,6 +345,8 @@ input.Button:focus {
 	flex: none;
 	width: 34px;
 	height: 18px;
+	/* The core clips every label, which would cut the focus ring off. */
+	overflow: visible;
 	cursor: pointer;
 	vertical-align: middle;
 }
@@ -386,7 +388,7 @@ input.Button:focus {
 	background-color: var(--qb-primary-fg);
 }
 
-.cqb-switch input:focus-visible + .cqb-switch-track { box-shadow: 0 0 0 2px var(--qb-focus); }
+.cqb-switch input:focus-visible + .cqb-switch-track { outline: 2px solid var(--qb-ring); outline-offset: 2px; }
 
 input:focus-visible,
 select:focus-visible,

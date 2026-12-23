@@ -8,7 +8,6 @@
 category-panel {
 	color: var(--qb-foreground);
 	--open-background-image: none;
-	--close-background-image: none;
 	--heading-background-color: transparent;
 	--heading-border-color: transparent;
 }
@@ -212,79 +211,6 @@ category-list {
 	border: 1px solid var(--qb-border);
 }
 
-#CatList ul {
-	list-style: none;
-	padding: 0;
-	margin: 0;
-}
-
-#CatList ul li {
-	background-repeat: no-repeat;
-	border: 1px solid transparent;
-	cursor: pointer;
-	font-family: var(--qb-font);
-	font-size: 12px;
-	line-height: 16px;
-	padding: 5px 25px;
-	margin: 0;
-}
-
-#CatList ul li:hover {
-	background-color: var(--qb-surface-2);
-}
-
-#CatList ul li.sel {
-	background-color: var(--qb-surface-2);
-	border: 1px solid var(--qb-border);
-	color: var(--qb-accent-text);
-}
-
-#CatList ul li span {
-	color: var(--qb-fg-muted);
-}
-
-#CatList ul li.sel span {
-	color: var(--qb-accent-text);
-}
-
-.catpanel {
-	background-color: var(--qb-surface);
-	border-top: 1px solid var(--qb-border);
-	color: var(--qb-foreground);
-	font-family: var(--qb-font);
-	font-size: 14px;
-	font-weight: 700;
-	line-height: 25px;
-	padding: 2px 28px;
-	text-shadow: none;
-}
-
-/* Label icons */
-.label-icon {
-	min-width: 16px;
-	min-height: 16px;
-	background-repeat: no-repeat;
-}
-
-.label-count,
-.label-size {
-	background-color: var(--qb-pill-bg);
-	color: var(--qb-foreground);
-	padding: 0.1em 0.3em;
-	border-radius: 0.8em;
-	font-size: 10px;
-}
-
-.label-icon img[id^="lbl_"] {
-	width: 16px;
-	background-repeat: no-repeat;
-}
-
-.label-icon img[src^="plugins"] {
-	background-image: none;
-	width: 16px;
-}
-
 /* Side panels */
 #offcanvas-sidepanel {
 	background-color: var(--qb-surface) !important;
@@ -304,97 +230,100 @@ category-list {
  * hairline separators. Active = tint + primary-text, no edge bar. Every
  * core panel-label click/filter handler is untouched.
  * ============================================================ */
-:root[data-cqb-rail] #offcanvas-sidepanel {
-	flex: 0 0 76px !important;
-	width: 76px !important;
-	min-width: 76px !important;
-	max-width: 76px !important;
-	overflow-x: hidden;
-}
+/* Desktop only: below 768px the sidebar is a drawer that shows its labels, and
+ * a collapse saved on a desktop must not reach it. */
+@media (min-width: 768px) {
+	:root[data-cqb-rail] #offcanvas-sidepanel {
+		flex: 0 0 76px !important;
+		width: 76px !important;
+		min-width: 76px !important;
+		max-width: 76px !important;
+		overflow-x: hidden;
+	}
 
-/* Lock the sidebar divider while collapsed so the stored hsplit survives
- * untouched and restores on expand (the rail width wins meanwhile). */
-:root[data-cqb-rail] #HDivider {
-	pointer-events: none;
-	cursor: default;
-}
+	/* Lock the sidebar divider while collapsed so the stored hsplit survives
+	 * untouched and restores on expand (the rail width wins meanwhile). */
+	:root[data-cqb-rail] #HDivider {
+		pointer-events: none;
+		cursor: default;
+	}
 
-/* Rows: a centered glyph in a 36px target; label, size and separator hide. */
-:root[data-cqb-rail] panel-label {
-	position: relative;
-	justify-content: center;
-	margin: 1px 10px;
-	padding: 0;
-	min-height: 36px;
-}
+	/* Rows: a centered glyph in a 36px target; label, size and separator hide. */
+	:root[data-cqb-rail] panel-label {
+		position: relative;
+		justify-content: center;
+		margin: 1px 10px;
+		padding: 0;
+		min-height: 36px;
+	}
 
-:root[data-cqb-rail] panel-label::part(text),
-:root[data-cqb-rail] panel-label::part(size),
-:root[data-cqb-rail] panel-label::part(separator) {
-	display: none !important;
-}
+	:root[data-cqb-rail] panel-label::part(text),
+	:root[data-cqb-rail] panel-label::part(size),
+	:root[data-cqb-rail] panel-label::part(separator) {
+		display: none !important;
+	}
 
-:root[data-cqb-rail] panel-label::part(icon) {
-	flex: 0 0 20px !important;
-	margin-right: 0 !important;
-	width: 20px !important;
-	height: 20px !important;
-	-webkit-mask-size: 20px !important;
-	mask-size: 20px !important;
-}
+	:root[data-cqb-rail] panel-label::part(icon) {
+		flex: 0 0 20px !important;
+		margin-right: 0 !important;
+		width: 20px !important;
+		height: 20px !important;
+		-webkit-mask-size: 20px !important;
+		mask-size: 20px !important;
+	}
 
-/* Count -> a small corner badge pinned to the row's top-right gutter, clear of
- * the centered 20px glyph (the host is positioned, so the shadow part anchors
- * to it). A ring in the surface tone lifts it off the row. */
-:root[data-cqb-rail] panel-label::part(count) {
-	position: absolute;
-	top: 1px;
-	right: 1px;
-	margin: 0 !important;
-	box-sizing: border-box;
-	min-width: 14px;
-	height: 14px;
-	line-height: 14px;
-	padding: 0 2px;
-	font-size: 9px;
-	border-radius: 999px;
-	text-align: center;
-	box-shadow: 0 0 0 1.5px var(--qb-surface);
-}
+	/* Count -> a small corner badge pinned to the row's top-right gutter, clear of
+	 * the centered 20px glyph (the host is positioned, so the shadow part anchors
+	 * to it). A ring in the surface tone lifts it off the row. */
+	:root[data-cqb-rail] panel-label::part(count) {
+		position: absolute;
+		top: 1px;
+		right: 1px;
+		margin: 0 !important;
+		box-sizing: border-box;
+		min-width: 14px;
+		height: 14px;
+		line-height: 14px;
+		padding: 0 2px;
+		font-size: 9px;
+		border-radius: 999px;
+		text-align: center;
+		box-shadow: 0 0 0 1.5px var(--qb-surface);
+	}
 
-/* v4 rail parity: a zero count carries no badge. */
-:root[data-cqb-rail] panel-label[count="0"]::part(count),
-:root[data-cqb-rail] panel-label[count=""]::part(count) {
-	display: none !important;
-}
+	/* v4 rail parity: a zero count carries no badge. */
+	:root[data-cqb-rail] panel-label[count="0"]::part(count),
+	:root[data-cqb-rail] panel-label[count=""]::part(count) {
+		display: none !important;
+	}
 
-:root[data-cqb-rail] panel-label[selected]::part(count) {
-	color: var(--qb-primary-text);
-}
+	:root[data-cqb-rail] panel-label[selected]::part(count) {
+		color: var(--qb-primary-text);
+	}
 
-/* The Views "save view" button has no room in the rail. */
-:root[data-cqb-rail] #pview_save_view_button.Button {
-	display: none;
-}
+	/* The Views "save view" button has no room in the rail. */
+	:root[data-cqb-rail] #pview_save_view_button.Button {
+		display: none;
+	}
 
-/* Section headings -> hairline separators (label + chevron hidden). */
-:root[data-cqb-rail] category-panel::part(heading) {
-	font-size: 0 !important;
-	letter-spacing: 0 !important;
-	height: 1px;
-	padding: 0 !important;
-	margin: 10px 14px;
-	background-color: var(--qb-border);
-	overflow: hidden;
-}
+	/* Section headings -> hairline separators (label + chevron hidden). */
+	:root[data-cqb-rail] category-panel::part(heading) {
+		font-size: 0 !important;
+		letter-spacing: 0 !important;
+		height: 1px;
+		padding: 0 !important;
+		margin: 10px 14px;
+		background-color: var(--qb-border);
+		overflow: hidden;
+	}
 
-:root[data-cqb-rail] category-panel::part(heading)::before {
-	display: none !important;
-}
+	:root[data-cqb-rail] category-panel::part(heading)::before {
+		display: none !important;
+	}
 
-/* The first section needs no leading separator. */
-:root[data-cqb-rail] category-list > category-panel:first-of-type::part(heading) {
-	margin-top: 2px;
-	height: 0;
+	/* The first section needs no leading separator. */
+	:root[data-cqb-rail] category-list > category-panel:first-of-type::part(heading) {
+		margin-top: 2px;
+		height: 0;
+	}
 }
-

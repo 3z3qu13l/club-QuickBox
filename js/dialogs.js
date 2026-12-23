@@ -329,7 +329,10 @@
 		formFile.classList.add("cqb-file-tucked");
 
 		/* Drag/drop feeds the native FileList; chips reflect it; Add re-syncs. */
-		var dz = wireDropzone(zone, chips, fileInput, { multiple: true, onChange: function () { syncAdd(); } });
+		var dz = wireDropzone(zone, chips, fileInput, { multiple: true, onChange: function () {
+			if (fileInput.files && fileInput.files.length) setSrc("file");
+			syncAdd();
+		} });
 
 		/* Segmented toggle: show one panel at a time, keeping the other's value. */
 		function setSrc(mode) {

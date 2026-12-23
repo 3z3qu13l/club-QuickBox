@@ -30,6 +30,8 @@
 	var root = document.documentElement;
 	var variantListeners = [];
 	var jsModulesLoaded = false;
+	/* How long the JS modules wait for the plugins once the UI is configured. */
+	var PLUGINS_TIMEOUT = 10000;
 
 	function token(name) {
 		return getComputedStyle(root).getPropertyValue(name).trim();
@@ -650,9 +652,7 @@
 	};
 
 	/* Capacity meters + feature JS modules once all plugins finish loading. */
-	plugin.QuickBoxAllDone = plugin.allDone;
-	plugin.allDone = function () {
-		plugin.QuickBoxAllDone.call(this);
+	function startModules() {
 		paintMeters();
 		if (!jsModulesLoaded) {
 			jsModulesLoaded = true;
@@ -665,5 +665,17 @@
 				});
 			});
 		}
+	}
+	plugin.QuickBoxAllDone = plugin.allDone;
+	plugin.allDone = function () {
+		plugin.QuickBoxAllDone.call(this);
+		startModules();
+	};
+	/* The core calls allDone only when every plugin has loaded, with no limit: one
+	 * whose language file fails would keep the modules from ever starting. */
+	plugin.QuickBoxConfig = theWebUI.config;
+	theWebUI.config = function () {
+		plugin.QuickBoxConfig.apply(this, arguments);
+		setTimeout(startModules, PLUGINS_TIMEOUT);
 	};
 })();

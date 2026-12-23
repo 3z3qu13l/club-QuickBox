@@ -323,10 +323,9 @@
 	}
 }
 
-/* Below the topbar's desktop breakpoint the right cluster is one row of the
- * open mobile menu with no slot to spare; the Help dot and the toast carry the
- * notice there. */
-@media (max-width: 767.98px) {
+/* A narrow bar has no slot to spare, nor has the open mobile menu; the Help dot
+ * and the toast carry the notice there. */
+@media (max-width: 1023.98px) {
 	#t .cqb-upd-pill {
 		display: none;
 	}

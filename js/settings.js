@@ -549,7 +549,7 @@
 			var thead = document.createElement("thead");
 			var htr = document.createElement("tr");
 			[[L("cqb_tracker", "Tracker"), ""], [L("cqb_enabled", "Enabled"), "cqb-col-en"],
-			 [L("Autologin", "Autologin"), "cqb-col-auto"], [L("Login", "Login"), ""], [L("Password", "Password"), ""]]
+			 [L("accAuto", "Autologin"), "cqb-col-auto"], [L("accLogin", "Login"), ""], [L("accPassword", "Password"), ""]]
 				.forEach(function (c) { var th = document.createElement("th"); th.textContent = c[0]; if (c[1]) th.className = c[1]; htr.appendChild(th); });
 			thead.appendChild(htr);
 			var tbody = document.createElement("tbody");
@@ -670,7 +670,7 @@
 		var btns = bar.querySelectorAll("button");
 		for (var i = 0; i < btns.length; i++) {
 			if (!btns[i].classList.contains("Cancel") && !btns[i].dataset.cqbSave) {
-				btns[i].textContent = L("Save", "Save");
+				btns[i].textContent = L("cqb_save", "Save");
 				btns[i].dataset.cqbSave = "1";
 			}
 		}

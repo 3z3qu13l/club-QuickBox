@@ -23,6 +23,7 @@ theUILang.cqb_decimals_hint  = "Deixe uma célula em branco para herdar o padrã
 theUILang.cqb_filter_trackers = "Filtrar rastreadores";
 theUILang.cqb_tracker        = "Rastreador";
 theUILang.cqb_enabled        = "Ativado";
+theUILang.cqb_save           = "Salvar";
 theUILang.cqb_grp_hashing    = "Hashing";
 theUILang.cqb_grp_preload    = "Preload";
 theUILang.cqb_grp_buffers    = "Buffers";

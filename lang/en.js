@@ -23,6 +23,7 @@ theUILang.cqb_decimals_hint  = "Leave a cell blank to inherit the default.";
 theUILang.cqb_filter_trackers = "Filter trackers";
 theUILang.cqb_tracker        = "Tracker";
 theUILang.cqb_enabled        = "Enabled";
+theUILang.cqb_save           = "Save";
 theUILang.cqb_grp_hashing    = "Hashing";
 theUILang.cqb_grp_preload    = "Preload";
 theUILang.cqb_grp_buffers    = "Buffers";

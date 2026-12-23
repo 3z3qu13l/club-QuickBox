@@ -23,6 +23,7 @@ theUILang.cqb_decimals_hint  = "Eine Zelle leer lassen, um den Standard zu über
 theUILang.cqb_filter_trackers = "Tracker filtern";
 theUILang.cqb_tracker        = "Tracker";
 theUILang.cqb_enabled        = "Aktiviert";
+theUILang.cqb_save           = "Speichern";
 theUILang.cqb_grp_hashing    = "Hashing";
 theUILang.cqb_grp_preload    = "Preload";
 theUILang.cqb_grp_buffers    = "Puffer";

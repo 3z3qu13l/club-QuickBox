@@ -23,6 +23,7 @@ theUILang.cqb_decimals_hint  = "留空单元格以继承默认值。";
 theUILang.cqb_filter_trackers = "筛选 Tracker";
 theUILang.cqb_tracker        = "Tracker";
 theUILang.cqb_enabled        = "已启用";
+theUILang.cqb_save           = "保存";
 theUILang.cqb_grp_hashing    = "哈希校验";
 theUILang.cqb_grp_preload    = "预加载";
 theUILang.cqb_grp_buffers    = "缓冲区";

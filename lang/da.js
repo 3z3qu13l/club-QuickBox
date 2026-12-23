@@ -23,6 +23,7 @@ theUILang.cqb_decimals_hint  = "Lad en celle stå tom for at arve standarden.";
 theUILang.cqb_filter_trackers = "Filtrér trackers";
 theUILang.cqb_tracker        = "Tracker";
 theUILang.cqb_enabled        = "Aktiveret";
+theUILang.cqb_save           = "Gem";
 theUILang.cqb_grp_hashing    = "Hashing";
 theUILang.cqb_grp_preload    = "Preload";
 theUILang.cqb_grp_buffers    = "Buffere";

@@ -219,16 +219,18 @@
 	display: block;
 	flex: 1 1 auto;
 	min-height: 0;
-	padding: 18px 20px 20px;
+	padding: 0 20px 20px;
 	overflow-x: hidden;
 	overflow-y: auto;
 	scrollbar-gutter: stable;
 }
 
-/* Page title + description */
+/* Page title + description. It carries the page's top padding: on the scroller,
+ * that padding would leave a strip above a stuck legend where options show. */
 #stg .cqb-stg-head {
 	margin: 0 0 16px;
 }
+	padding-top: 18px;
 
 #stg .cqb-stg-head .cqb-stg-title {
 	margin: 0;
@@ -263,7 +265,9 @@
 	width: 100%;
 	margin: 0 0 12px;
 	padding: 0;
-	background: none;
+	/* The core keeps the legend stuck to the top while its card scrolls. */
+	z-index: 1;
+	background: var(--qb-surface);
 	border: 0;
 	color: var(--qb-foreground);
 	font-size: 13px;

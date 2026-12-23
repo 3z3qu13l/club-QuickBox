@@ -129,14 +129,28 @@
 		return null;
 	}
 
+	/* Drop the columns a transform emptied; what it did not move stays. */
+	function dropEmptyCols(row) {
+		[].slice.call(row.children).forEach(function (c) {
+			if (!c.children.length && !(c.textContent || "").trim()) c.remove();
+		});
+	}
+
 	/* Mount new content inside a fieldset (after its legend) and drop every
-	 * now-empty Bootstrap .row it replaced (a page can carry several). */
+	 * Bootstrap .row it replaced (a page can carry several). A row that still
+	 * holds a control stays, after the new content: the plugin's save code reads
+	 * its fields by id and throws when one is gone, which also stops the save of
+	 * every plugin loaded after it. */
 	function mount(fs, node) {
+		var rows = [].slice.call(fs.querySelectorAll(".row"));
 		fs.appendChild(node);
-		var rows = fs.querySelectorAll(".row");
-		for (var i = 0; i < rows.length; i++) {
-			if (!node.contains(rows[i]) && rows[i].parentNode) rows[i].parentNode.removeChild(rows[i]);
-		}
+		rows.forEach(function (row) {
+			if (node.contains(row) || !fs.contains(row) || row.parentNode.closest(".row")) return;
+			if (row.querySelector("input, select, textarea, button")) {
+				dropEmptyCols(row);
+				fs.appendChild(row);
+			} else row.remove();
+		});
 	}
 
 	/* ============================================================
@@ -160,6 +174,7 @@
 		var row = fs && fs.querySelector(".row");
 		var c1 = g("dont_private"), c2 = g("add_begin");
 		var e = g("eretrackers"), d = g("dretrackers");
+		var sup = g("suppress_trackers"), pat = g("sretrackers");
 		if (!fs || !row || !e || !d) return;
 		var labels = row.querySelectorAll("label");
 		var addLbl = labels[2], remLbl = labels[3];
@@ -175,6 +190,17 @@
 		var wrap = el("div");
 		wrap.appendChild(cg);
 		wrap.appendChild(pair);
+		if (sup) {
+			var sg = checkGrid(), hint = row.querySelector("small");
+			sg.appendChild(check(sup, nextLabel(sup)));
+			wrap.appendChild(sg);
+			if (hint) { wrap.appendChild(help(hint.textContent)); hint.remove(); }
+		}
+		if (pat) {
+			var pw = wide(captionFor(pat), pat);
+			pw.style.marginTop = "12px";
+			wrap.appendChild(pw);
+		}
 		mount(fs, wrap);
 	}
 

@@ -1575,7 +1575,8 @@ ul.CMenu li ul li a.dis:hover {
  * is a comfortable content width, never the viewport. */
 .dlg-window#dlgHelp { width: min(380px, 94vw); max-width: min(380px, 94vw); }
 
-#dlgHelp .container-fluid { padding: 8px 16px 12px; }
+/* On a short screen the shortcuts scroll between the header and the footer. */
+#dlgHelp .container-fluid { padding: 8px 16px 12px; overflow-y: auto; }
 
 #dlgHelp .container-fluid .row {
 	display: grid;

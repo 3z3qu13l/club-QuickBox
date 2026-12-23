@@ -304,6 +304,12 @@
 			parent.appendChild(ctrl);
 			if (ctrl.tagName === "SELECT" && trig && trig.classList.contains("cqb-select-trigger")) parent.appendChild(trig);
 		},
+		/* Draw a table's colsdata widths. resizeColumn() skips columns it has sized
+		 * once, until its flag is cleared. */
+		applyColumnWidths: function (obj) {
+			obj._colsSized = false;
+			obj.resizeColumn();
+		},
 		/* Mark an element for the one shared custom tooltip. Never a native
 		 * title= (that bypasses theme styling); the delegated listeners below
 		 * drive display, so this just records the text. */

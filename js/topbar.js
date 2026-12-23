@@ -346,7 +346,14 @@
 	 * ============================================================ */
 	var settings = byId("mnu_settings");
 	var help = byId("mnu_help");
-	if (settings) { mark(settings); decorate(settings); }
+	if (settings) {
+		mark(settings);
+		decorate(settings);
+		/* The core blurs this link on any focus, which would leave no opener to give
+		 * the keyboard focus back to when Settings closes. After a mouse click it
+		 * still blurs: a focused link makes ruTorrent ignore Del and Ctrl+A. */
+		settings.onfocus = function () { if (!this.matches(":focus-visible")) this.blur(); };
+	}
 	if (help) { mark(help); decorate(help); }
 	rc.textContent = "";
 	rc.appendChild(search);

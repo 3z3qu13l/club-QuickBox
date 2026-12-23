@@ -122,20 +122,28 @@
 	}
 
 	/* Flags column: the country flag first (when geoip knows it), then one chip per
-	 * I/E/S peer flag. Never empty while the country is known. */
+	 * I/E/S peer flag. Never empty while the country is known. The chips replace the
+	 * letters inside the core <div>: the core writes a cell through its first or its
+	 * last child, so a second child would be overwritten. A core write drops the box;
+	 * until then the box holds the letters. */
 	function decorateFlags(td, tr) {
 		var div = firstDiv(td);
-		var letters = div ? (div.textContent || "").trim() : "";
+		if (!div) return;
+		var box = div.querySelector(".cqb-flags");
+		var letters = box ? box.getAttribute("data-letters") : (div.textContent || "").trim();
 		var cc = rowCC(tr);
-		var sig = cc + "|" + letters;
-		var box = td.querySelector(".cqb-flags");
-		if (box && box.getAttribute("data-f") === sig) return;
+		if (box && box.getAttribute("data-cc") === cc) return;
 		if (!box) {
+			/* Text only: when Flags is the first column, the div also holds the row icon. */
+			for (var n = div.childNodes.length - 1; n >= 0; n--) {
+				if (div.childNodes[n].nodeType === 3) div.removeChild(div.childNodes[n]);
+			}
 			box = document.createElement("span");
 			box.className = "cqb-flags";
-			td.insertBefore(box, td.firstChild);
+			box.setAttribute("data-letters", letters);
+			div.appendChild(box);
 		}
-		box.setAttribute("data-f", sig);
+		box.setAttribute("data-cc", cc);
 		box.textContent = "";
 		if (cc) box.appendChild(makeGeoFlag(cc, countryName(tr, cc)));
 		for (var i = 0; i < FLAGS.length; i++) {

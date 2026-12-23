@@ -35,13 +35,15 @@
 
 /* ============================================================
  * Flags -- the framed country flag first (when geoip knows it), then
- * one glyph chip per peer flag. js/peers.js hides the core letters and
- * injects .cqb-flags (right-aligned to match the column). The flag is a
+ * one glyph chip per peer flag. js/peers.js replaces the core letters with
+ * .cqb-flags; font-size 0 hides them until it runs. The flag is a
  * 16x12 raster frame; each chip is an 18px tinted square with a masked
  * glyph: incoming reads neutral, encrypted primary, snubbed warning.
  * ============================================================ */
 #PeerList td[data-cqb-col="flags"] > div {
-	display: none;
+	margin: 0;
+	padding: 0;
+	font-size: 0;
 }
 
 #PeerList .cqb-flag-geo {

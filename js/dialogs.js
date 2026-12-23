@@ -781,6 +781,11 @@
 			cp.getRecentTrackers.__cqbWrapped = true;
 		}
 		renderChips();
+		/* The first list may be requested before the wrap above, and answered after
+		 * renderChips(): read it again on each open. */
+		if (window.theDialogManager && theDialogManager.addHandler) {
+			theDialogManager.addHandler("tcreate", "afterShow", renderChips);
+		}
 
 		/* Hide the core recent-trackers dropdown + delete button; chips replace them. */
 		var rtBtn = document.getElementById("recentTrackers");

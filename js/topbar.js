@@ -177,6 +177,19 @@
 	kbd.textContent = (navigator.platform && /mac/i.test(navigator.platform)) ? "⌘K" : "Ctrl K";
 	search.appendChild(kbd);
 	if (go) mark(go);
+	/* extsearch puts its category list next to the core GO button and sends the
+	 * value it holds with every tracker search, so it must stay in the page. It can
+	 * arrive after this module (see the observer below). */
+	function placeCategory() {
+		var cat = byId("exscat"), name = theUILang.excat;
+		if (!cat || cat.parentNode === search) return;
+		search.insertBefore(cat, kbd);
+		if (!name) return;
+		cqb.tooltip(cat, name);
+		/* The list, and the trigger js/select.js may have put beside it already. */
+		cat.querySelectorAll("select, .cqb-select-trigger").forEach(function (c) { c.setAttribute("aria-label", name); });
+	}
+	placeCategory();
 
 	/* ============================================================
 	 * Speed widget -- live down/up rates + a 60s sparkline.
@@ -418,6 +431,7 @@
 			for (var i = 0; i < m.addedNodes.length; i++) {
 				var n = m.addedNodes[i];
 				if (n.nodeType !== 1) continue;
+				if (n.id === "exscat") placeCategory();
 				if (n.matches && (n.matches("a.nav-link") || n.matches(".btn-group") || n.id === "autodl-tb")) touched = true;
 				else if (n.querySelector && n.querySelector("a.nav-link, .btn-group")) touched = true;
 			}

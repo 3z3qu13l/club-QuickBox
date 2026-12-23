@@ -44,7 +44,6 @@ theUILang.qbBrowse          = "浏览";
 
 /* Add / Create / task-console dialogs (dialogs.js). */
 theUILang.cqb_add_drop_hint   = "将 .torrent 文件拖到此处或 {browse}";
-theUILang.cqb_tl_drop_hint    = "将 .png 拖到此处或 {browse}";
 theUILang.cqb_mi_general      = "常规";
 theUILang.cqb_task_mediainfo  = "Media Info";
 theUILang.cqb_task_screenshots = "截图";

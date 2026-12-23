@@ -155,10 +155,6 @@ div.dlg-header > div:first-child::after {
 	-webkit-mask-image: url(../images/icons/header-rename.svg);
 	mask-image: url(../images/icons/header-rename.svg);
 }
-#tracklabels-dialog-header::after {
-	-webkit-mask-image: url(../images/icons/header-tracker-upload.svg);
-	mask-image: url(../images/icons/header-tracker-upload.svg);
-}
 #dlgAddRSS-header::after,
 #dlgAddRSSGroup-header::after,
 #dlgEditRSS-header::after,
@@ -1422,14 +1418,14 @@ ul.CMenu li ul li a.dis:hover {
  * to the dialogs that still ship the legacy right-aligned form.
  * ============================================================ */
 :is(#dlg_datadir, #tegLoadTorrents, #dlgLoadTorrents, #dlgProps, #tedit,
-	#dlg_unpack, #tracklabels-dialog, #dlgAddRSS, #dlgEditRSS, #dlgAddRSSGroup,
+	#dlg_unpack, #dlgAddRSS, #dlgEditRSS, #dlgAddRSSGroup,
 	#dlgEditFilters, #dlgEditRatioRules, #dlgLabel) .cont .row > [class*="col-"] {
 	justify-content: flex-start !important;
 	text-align: left;
 }
 
 :is(#dlg_datadir, #tegLoadTorrents, #dlgLoadTorrents, #dlgProps, #tedit,
-	#dlg_unpack, #tracklabels-dialog, #dlgAddRSS, #dlgEditRSS, #dlgAddRSSGroup,
+	#dlg_unpack, #dlgAddRSS, #dlgEditRSS, #dlgAddRSSGroup,
 	#dlgEditFilters, #dlgEditRatioRules, #dlgLabel) .cont .ms-md-auto {
 	margin-left: 0 !important;
 }
@@ -1551,17 +1547,6 @@ ul.CMenu li ul li a.dis:hover {
  * so its empty state is visible, not a zero-height sliver.
  * ============================================================ */
 #dlgAddRSSGroup #rssGroupSet { min-height: 64px; }
-
-/* ============================================================
- * Tracker/label icon upload (defect 5): the drop-zone spans the
- * full width where the native grey "Choose File" row used to sit.
- * ============================================================ */
-#tracklabels-dialog .cqb-tl-filecol {
-	flex: 1 1 100%;
-	max-width: 100%;
-}
-
-#tracklabels-dialog .cqb-dropzone { min-height: 96px; }
 
 /* ============================================================
  * Edit torrent (defect 6): size the trackers box to content

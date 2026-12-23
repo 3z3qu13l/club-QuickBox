@@ -19,8 +19,7 @@
 
 	/* Wire a drop-zone + file-chip pair onto a native file input without
 	 * replacing it: drag/drop fills the input's FileList, chips reflect the
-	 * selection, and the input's own change handlers still fire. Shared by
-	 * Add Torrent and the tracker-icon upload so the two never diverge. */
+	 * selection, and the input's own change handlers still fire. */
 	function wireDropzone(zone, chips, fileInput, opts) {
 		opts = opts || {};
 		function setFiles(fileList) {
@@ -48,7 +47,7 @@
 			e.stopPropagation();
 			zone.classList.remove("cqb-dragover");
 			var f = e.dataTransfer && e.dataTransfer.files;
-			if (f && f.length) setFiles(opts.multiple ? f : [f[0]]);
+			if (f && f.length) setFiles(f);
 		});
 		function renderChips() {
 			chips.textContent = "";
@@ -329,7 +328,7 @@
 		formFile.classList.add("cqb-file-tucked");
 
 		/* Drag/drop feeds the native FileList; chips reflect it; Add re-syncs. */
-		var dz = wireDropzone(zone, chips, fileInput, { multiple: true, onChange: function () {
+		var dz = wireDropzone(zone, chips, fileInput, { onChange: function () {
 			if (fileInput.files && fileInput.files.length) setSrc("file");
 			syncAdd();
 		} });
@@ -942,7 +941,7 @@
 	 * colons trimmed from the RENDERED text here (never the lang source). */
 	var FORM_DIALOGS = [
 		"dlg_datadir", "tegLoadTorrents", "dlgLoadTorrents", "dlgProps", "tedit",
-		"dlg_unpack", "tracklabels-dialog", "dlgAddRSS", "dlgEditRSS",
+		"dlg_unpack", "dlgAddRSS", "dlgEditRSS",
 		"dlgAddRSSGroup", "dlgEditFilters", "dlgEditRatioRules", "dlgLabel"
 	];
 
@@ -980,57 +979,6 @@
 		help.className = "cqb-help";
 		help.textContent = m[2].trim();
 		fs.appendChild(help);
-	}
-
-	/* Tracker/label icon upload: swap the native grey file control for the
-	 * same drop-zone + chip pattern Add Torrent uses, keeping the plugin's
-	 * FormData upload handler wired to the untouched native input. */
-	function enhanceTrackLabels() {
-		var dlg = document.getElementById("tracklabels-dialog");
-		if (!dlg || dlg.getAttribute("data-cqb-tl") === "1") return;
-		var fileInput = document.getElementById("tracklabels-dialog-uploadfile");
-		if (!fileInput) return;
-		dlg.setAttribute("data-cqb-tl", "1");
-
-		var fieldCol = fileInput.closest("[class*='col-']") || fileInput.parentNode;
-		var labelCol = fileInput.closest(".row")
-			? fileInput.closest(".row").querySelector('label[for="tracklabels-dialog-uploadfile"]')
-			: null;
-		var labelColWrap = labelCol ? labelCol.closest("[class*='col-']") : null;
-
-		var zone = document.createElement("label");
-		zone.className = "cqb-dropzone";
-		zone.setAttribute("for", "tracklabels-dialog-uploadfile");
-		var zi = document.createElement("span");
-		zi.className = "cqb-dropzone-icon";
-		zi.setAttribute("aria-hidden", "true");
-		var zh = document.createElement("span");
-		zh.className = "cqb-dropzone-hint";
-		var browse = document.createElement("span");
-		browse.className = "cqb-dropzone-browse";
-		browse.textContent = t("cqb_browse_link", "browse");
-		var parts = t("cqb_tl_drop_hint", "Drag a .png here or {browse}").split("{browse}");
-		zh.appendChild(document.createTextNode(parts[0]));
-		zh.appendChild(browse);
-		if (parts[1]) zh.appendChild(document.createTextNode(parts[1]));
-		zone.appendChild(zi);
-		zone.appendChild(zh);
-
-		var chips = document.createElement("div");
-		chips.className = "cqb-chips";
-
-		/* The drop-zone spans the full width; the old label column is dropped. */
-		if (fieldCol) {
-			fieldCol.classList.add("cqb-tl-filecol");
-			fieldCol.appendChild(zone);
-			fieldCol.appendChild(chips);
-		}
-		if (labelColWrap) labelColWrap.classList.add("cqb-file-tucked");
-		fileInput.classList.add("cqb-file-tucked");
-
-		/* The native change is already bound to the plugin's updateButtons; the
-		 * helper's dispatched change keeps that enablement logic firing. */
-		wireDropzone(zone, chips, fileInput, { multiple: false });
 	}
 
 	/* CSS :empty misses a list that still holds a whitespace text node (the core
@@ -1295,7 +1243,6 @@
 		try { enhanceAddOpts("dlgLoadTorrents", ["RSSnot_add_path", "RSStorrents_start_stopped"]); } catch (e) { /* never break the dialog */ }
 		try { enhanceAddOpts("tegLoadTorrents", ["tegnot_add_path", "tegtorrents_start_stopped", "tegfast_resume"]); } catch (e) { /* never break the dialog */ }
 		try { enhanceUnpack(); } catch (e) { /* never break the dialog */ }
-		try { enhanceTrackLabels(); } catch (e) { /* never break the dialog */ }
 		try { enhanceEditTorrent(); } catch (e) { /* never break the dialog */ }
 		try { enhanceEmptyStates(); } catch (e) { /* never break the dialog */ }
 		try { decorateConfirms(); normalizeFooters(); } catch (e) { /* never break the dialog */ }
@@ -1309,7 +1256,6 @@
 		return enhanced("tadd", "data-cqb-add") &&
 			enhanced("tskConsole", "data-cqb-tsk") &&
 			enhanced("tcreate", "data-cqb-create") &&
-			enhanced("tracklabels-dialog", "data-cqb-tl") &&
 			enhanced("dlgEditFilters", "data-cqb-form");
 	}
 

@@ -44,7 +44,6 @@ theUILang.qbBrowse          = "Procurar";
 
 /* Add / Create / task-console dialogs (dialogs.js). */
 theUILang.cqb_add_drop_hint   = "Arraste arquivos .torrent aqui ou {browse}";
-theUILang.cqb_tl_drop_hint    = "Arraste um .png aqui ou {browse}";
 theUILang.cqb_mi_general      = "Geral";
 theUILang.cqb_task_mediainfo  = "Media Info";
 theUILang.cqb_task_screenshots = "Capturas de tela";

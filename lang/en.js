@@ -44,7 +44,6 @@ theUILang.qbBrowse          = "Browse";
 
 /* Add / Create / task-console dialogs (dialogs.js). */
 theUILang.cqb_add_drop_hint   = "Drag .torrent files here or {browse}";
-theUILang.cqb_tl_drop_hint    = "Drag a .png here or {browse}";
 theUILang.cqb_mi_general      = "General";
 theUILang.cqb_task_mediainfo  = "Media Info";
 theUILang.cqb_task_screenshots = "Screenshots";

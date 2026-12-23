@@ -143,10 +143,8 @@
 		var segGrp = document.createElement("div");
 		segGrp.className = "qb-seg"; segGrp.setAttribute("role", "tablist");
 		segGrp.setAttribute("aria-label", t("cqb_chunks_mode", "Chunk map mode"));
-		var segDl = seg(0, t("cqb_chunks_downloaded", "Downloaded"));
-		segGrp.appendChild(segDl);
-		var segSeen = null;
-		if (seenSupported()) { segSeen = seg(1, t("cqb_chunks_seen", "Seen")); segGrp.appendChild(segSeen); }
+		segGrp.appendChild(seg(0, t("cqb_chunks_downloaded", "Downloaded")));
+		if (seenSupported()) segGrp.appendChild(seg(1, t("cqb_chunks_seen", "Seen")));
 
 		bar.appendChild(stats); bar.appendChild(segGrp);
 
@@ -161,7 +159,7 @@
 		pane.insertBefore(rootEl, pane.firstChild);
 
 		ui = {
-			root: rootEl, bar: bar, seg: segGrp, segDl: segDl, segSeen: segSeen,
+			root: rootEl, seg: segGrp,
 			cCount: cCount.v, cSize: cSize.v, cDone: cDone.v, done: cDone.el, note: note,
 			strip: strip, gridWrap: gridWrap, grid: grid
 		};

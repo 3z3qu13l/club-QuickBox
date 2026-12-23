@@ -951,6 +951,8 @@
 				? t("cqb_icons_sub_tracker", "Tracker: {name}")
 				: t("cqb_icons_sub_label", "Label: {name}")).replace("{name}", function () { return name; });
 			p.searchInput.value = "";
+			p.fileInput.value = ""; // else picking the same file again fires no change
+			setUploadPreview(null);
 			selectTab("icons");
 			renderChips();
 			renderSwatches();

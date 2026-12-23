@@ -46,7 +46,6 @@
 	--qb-shadow-soft: 0 8px 20px rgba(2, 6, 23, 0.35);
 	--qb-speed-down: #38bdf8;
 	--qb-speed-up: #26ae7f;
-	--qb-speed-total: #2aebcb;
 	/* Torrent completion bar: deep primary -> bright accent (brand gradient). */
 	--qb-prg-start: #26ae7f;
 	--qb-prg-end: #2aebcb;
@@ -94,7 +93,6 @@
 	--qb-shadow-soft: 0 8px 20px rgba(0, 0, 0, 0.35);
 	--qb-speed-down: #38bdf8;
 	--qb-speed-up: #f0a500;
-	--qb-speed-total: #e8c582;
 	--qb-prg-start: #cc8c00;
 	--qb-prg-end: #f0a500;
 	--qb-pill-bg: rgba(0, 0, 0, 0.3);
@@ -140,7 +138,6 @@
 	--qb-shadow-soft: 0 8px 20px rgba(2, 6, 23, 0.35);
 	--qb-speed-down: #38bdf8;
 	--qb-speed-up: #60a5fa;
-	--qb-speed-total: #2aebcb;
 	--qb-prg-start: #3b82f6;
 	--qb-prg-end: #60a5fa;
 	--qb-pill-bg: rgba(0, 0, 0, 0.28);
@@ -189,7 +186,6 @@
 	--qb-shadow-soft: 0 8px 20px rgba(15, 23, 42, 0.06);
 	--qb-speed-down: #0284c7;
 	--qb-speed-up: #1d4ed8;
-	--qb-speed-total: #0a58ca;
 	--qb-prg-start: #4361ee;
 	--qb-prg-end: #6366f1;
 	--qb-pill-bg: rgba(0, 0, 0, 0.06);
@@ -222,7 +218,6 @@
 	--menu-background-color: var(--qb-surface);
 	--menu-border-color: var(--qb-border);
 	--menu-disabled-color: var(--qb-fg-muted);
-	--menu-disabled-background-color: var(--qb-surface);
 	--menu-highlight-color: var(--qb-primary-text);
 	--menu-highlight-background-color: color-mix(in srgb, var(--qb-primary) 12%, transparent);
 	--menu-active-color: var(--qb-foreground);

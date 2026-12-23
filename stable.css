@@ -29,8 +29,7 @@
 }
 
 /* ============================================================
- * Header -- 36px, 11px uppercase muted, one bottom hairline,
- * no per-cell boxes, SVG sort chevron on the active column.
+ * Header -- 36px, one bottom hairline.
  * ============================================================ */
 .stable thead {
 	background: var(--qb-surface);
@@ -41,67 +40,11 @@
 	text-shadow: none;
 }
 
-.stable thead table tr {
-	background: none;
-	border: none;
-}
-
-.stable thead table tr td {
-	position: relative;
-	border: none;
-	background: transparent;
-	color: var(--qb-fg-muted);
-	font-family: var(--qb-font);
-	font-size: 11px;
-	font-weight: 600;
-	letter-spacing: 0.06em;
-	line-height: 16px;
-	text-transform: uppercase;
-	white-space: nowrap;
-	cursor: pointer;
-	transition: color 0.15s ease, background-color 0.15s ease;
-}
-
-.stable thead table tr td:hover {
-	color: var(--qb-foreground);
-	background: var(--qb-surface-2);
-}
-
 .stable thead td div {
 	height: 36px;
 	display: flex;
 	align-items: center;
 	padding: 0 20px 0 10px !important;
-}
-
-/* Sort chevron: the engine toggles .asc / .desc on the active header cell. */
-.stable thead table tr td.asc::after,
-.stable thead table tr td.desc::after {
-	content: "";
-	position: absolute;
-	top: 50%;
-	right: 6px;
-	width: 14px;
-	height: 14px;
-	transform: translateY(-50%);
-	background-color: var(--qb-primary);
-	-webkit-mask: center / 12px no-repeat;
-	mask: center / 12px no-repeat;
-}
-
-.stable thead table tr td.asc::after {
-	-webkit-mask-image: url(images/icons/sort-asc.svg);
-	mask-image: url(images/icons/sort-asc.svg);
-}
-
-.stable thead table tr td.desc::after {
-	-webkit-mask-image: url(images/icons/sort-desc.svg);
-	mask-image: url(images/icons/sort-desc.svg);
-}
-
-.stable thead table tr td.asc,
-.stable thead table tr td.desc {
-	color: var(--qb-foreground);
 }
 
 /* Column resize grip -- a hairline, never a raster. */

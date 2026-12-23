@@ -1364,6 +1364,8 @@
 			window.addEventListener("resize", scheduleFit);
 			var bar = tabBar();
 			if (bar && window.ResizeObserver) new ResizeObserver(scheduleFit).observe(bar);
+			/* A plugin that loads late adds its tab without resizing the strip. */
+			if (bar) new MutationObserver(scheduleFit).observe(bar, { childList: true });
 		} catch (e) { /* never break the bundle */ }
 	}
 

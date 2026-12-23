@@ -19,7 +19,7 @@
 	/* Cache key for every theme asset URL. The build tool rewrites the value
 	 * whenever a theme file changes, so a changed file always resolves to a new
 	 * URL and no stale copy is served from the browser cache. */
-	var CQB_REV = "73fd03cefe";
+	var CQB_REV = "9f200026d9";
 	/* The released theme version (major.minor.patch). The release tool rewrites
 	 * this value; it is surfaced on window.cqb.version for About/diagnostics. */
 	var CQB_VERSION = "2.7.3";
@@ -30,6 +30,8 @@
 	var root = document.documentElement;
 	var variantListeners = [];
 	var jsModulesLoaded = false;
+	/* How long the JS modules wait for the plugins once the UI is configured. */
+	var PLUGINS_TIMEOUT = 10000;
 
 	function token(name) {
 		return getComputedStyle(root).getPropertyValue(name).trim();
@@ -96,14 +98,15 @@
 		var cbs = langReadyCbs; langReadyCbs = [];
 		for (var i = 0; i < cbs.length; i++) { try { cbs[i](); } catch (e) { /* ditto */ } }
 	}
-	function activeLang() {
+	function uiLang() {
 		var code = "";
 		try {
 			if (typeof GetActiveLanguage === "function") code = String(GetActiveLanguage() || "").toLowerCase();
 		} catch (e) { code = ""; }
-		if (LANG_ALIAS[code]) code = LANG_ALIAS[code];
-		return LANG_SUPPORTED.indexOf(code) !== -1 ? code : "en";
+		return LANG_ALIAS[code] || code;
 	}
+	function hasCatalog() { return LANG_SUPPORTED.indexOf(uiLang()) !== -1; }
+	function activeLang() { return hasCatalog() ? uiLang() : "en"; }
 	/* Load one lang/<code>.js and call done() once it has executed OR failed.
 	 * The ?cqb=<stamp> key busts the browser cache on any catalog change. */
 	function loadLangFile(code, done) {
@@ -297,6 +300,9 @@
 		 * key its own same-origin fetches (e.g. the changelog files) the same way
 		 * the loader keys CSS/JS, and an update never serves a stale file. */
 		rev: CQB_REV,
+		/* False when the skin has no catalog for the interface language: its own
+		 * strings are then English, and ruTorrent's are the translated ones. */
+		hasCatalog: hasCatalog(),
 		/* Append ctrl to parent, with the custom trigger select.js put after a
 		 * <select> when it ran first, so the enhanced control moves whole. */
 		appendControl: function (parent, ctrl) {
@@ -392,12 +398,15 @@
 			subtree: true, childList: true, attributes: true, attributeFilter: ["title"]
 		});
 	}
+	var tap = null, tapShown = false; /* the touch under way; its tip is on screen */
 	document.addEventListener("mouseover", function (e) {
 		var el = closestTip(e.target);
+		if (el && el !== tipShownFor) tapShown = false;
 		if (el) scheduleTip(el, e.clientX);
 	});
 	document.addEventListener("mouseout", function (e) {
-		if (tipTarget && tipTarget.contains(e.target)) hideTip();
+		/* After a tap the browser may send the mouse back to where it rested. */
+		if (!tapShown && tipTarget && tipTarget.contains(e.target)) hideTip();
 	});
 	document.addEventListener("focusin", function (e) {
 		var el = closestTip(e.target);
@@ -412,10 +421,24 @@
 	 * aria-expanded guard in showTip keeps it from reappearing while the menu is
 	 * open. */
 	document.addEventListener("pointerdown", function (e) {
-		if (closestTip(e.target)) hideTip();
+		var touch = e.pointerType === "touch";
+		tapShown = false;
+		tap = touch ? { x: e.clientX, y: e.clientY, was: tipShownFor } : null;
+		if (touch || closestTip(e.target)) hideTip();
+	});
+	/* The status bar keeps the disk, CPU and port details in tooltips. A finger
+	 * cannot hover and ruTorrent's own tap bubble reads the title= moved here, so a
+	 * tap shows the tip and a second one closes it. A drag scrolls the bar. */
+	document.addEventListener("pointerup", function (e) {
+		if (!tap || Math.abs(e.clientX - tap.x) > 10 || Math.abs(e.clientY - tap.y) > 10) return;
+		var el = closestTip(e.target);
+		if (!el || !el.closest("#StatusBar") || el === tap.was) return;
+		showTip(el, e.clientX);
+		tapShown = true;
 	});
 	document.addEventListener("click", function (e) {
-		if (closestTip(e.target)) hideTip();
+		/* The click of the tap that has just shown the tip must not close it. */
+		if (!tapShown && closestTip(e.target)) hideTip();
 	});
 	document.addEventListener("keydown", function (e) {
 		if (e.key === "Escape" || e.keyCode === 27) { hideTip(); return; }
@@ -629,9 +652,7 @@
 	};
 
 	/* Capacity meters + feature JS modules once all plugins finish loading. */
-	plugin.QuickBoxAllDone = plugin.allDone;
-	plugin.allDone = function () {
-		plugin.QuickBoxAllDone.call(this);
+	function startModules() {
 		paintMeters();
 		if (!jsModulesLoaded) {
 			jsModulesLoaded = true;
@@ -644,5 +665,17 @@
 				});
 			});
 		}
+	}
+	plugin.QuickBoxAllDone = plugin.allDone;
+	plugin.allDone = function () {
+		plugin.QuickBoxAllDone.call(this);
+		startModules();
+	};
+	/* The core calls allDone only when every plugin has loaded, with no limit: one
+	 * whose language file fails would keep the modules from ever starting. */
+	plugin.QuickBoxConfig = theWebUI.config;
+	theWebUI.config = function () {
+		plugin.QuickBoxConfig.apply(this, arguments);
+		setTimeout(startModules, PLUGINS_TIMEOUT);
 	};
 })();

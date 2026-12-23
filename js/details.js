@@ -197,9 +197,11 @@
 	 * ---------------------------------------------------------- */
 	var ov = null;              /* references to the widgets we update live */
 	var lastDID = null;
-	var SPARK_MAX = 24;         /* ~60s of samples at the 2.5s default refresh */
+	var lastData = null;        /* torrent object last sampled: a new one per refresh */
+	var SPARK_MS = 60000;
 	var sparkDown = [];
 	var sparkUp = [];
+	var sparkAt = [];           /* sample times, so the lines span 60s at any interval */
 	var RING_R = 38;            /* ring radius; circumference below */
 	var RING_C = 2 * Math.PI * RING_R;
 
@@ -507,19 +509,22 @@
 		return unannounced ? "updating" : "";
 	}
 
-	function renderGeneral(sample) {
+	function renderGeneral() {
 		try {
 			if (!ov || !window.theWebUI) return;
 			var dID = theWebUI.dID;
 			if (!dID || !theWebUI.torrents || !theWebUI.torrents[dID]) return;
 			var d = theWebUI.torrents[dID];
 
-			if (dID !== lastDID) { sparkDown = []; sparkUp = []; lastDID = dID; }
-			if (sample) {
+			if (dID !== lastDID) { sparkDown = []; sparkUp = []; sparkAt = []; lastDID = dID; }
+			/* The core updates the details several times per refresh. */
+			if (d !== lastData) {
+				lastData = d;
+				var now = Date.now();
 				sparkDown.push(Math.max(0, d.dl || 0));
 				sparkUp.push(Math.max(0, d.ul || 0));
-				if (sparkDown.length > SPARK_MAX) sparkDown.shift();
-				if (sparkUp.length > SPARK_MAX) sparkUp.shift();
+				sparkAt.push(now);
+				while (sparkAt[0] < now - SPARK_MS) { sparkAt.shift(); sparkDown.shift(); sparkUp.shift(); }
 			}
 			if (currentTab !== "gcont") return;
 
@@ -679,7 +684,7 @@
 				if (typeof updateDetails === "function") {
 					theWebUI.updateDetails = function () {
 						var r = updateDetails.apply(this, arguments);
-						renderGeneral(true);
+						renderGeneral();
 						return r;
 					};
 				}
@@ -687,7 +692,7 @@
 			}
 			currentTab = resolveActiveTab();
 			refreshEmpty();
-			renderGeneral(true);
+			renderGeneral();
 		} catch (e) { /* never break the bundle */ }
 	}
 

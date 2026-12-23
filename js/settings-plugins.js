@@ -374,11 +374,12 @@
 			if (global) cg.appendChild(check(global, g("lbl_" + name + "_global") || nextLabel(global)));
 			if (cg.childNodes.length) frag.appendChild(cg);
 			if (limit) { var gm = grid(); gm.appendChild(tile(g("lbl_" + name + "_limit"), limit)); frag.appendChild(gm); }
-			/* keep any trailing hint link (LoginMgr note) below the fields */
+			/* What is left is the plugin's note (cookie format, or the plugin the
+			 * engine needs); it stays below the fields. */
+			dropEmptyCols(blk);
 			var link = blk.querySelector("a");
-			if (link) { link.classList.add("cqb-login-hint"); frag.appendChild(link); }
-			blk.textContent = "";
-			blk.appendChild(frag);
+			if (link) link.classList.add("cqb-login-hint");
+			blk.insertBefore(frag, blk.firstChild);
 			blk.dataset.cqbEng = "1";
 		});
 	}

@@ -229,8 +229,8 @@
  * that padding would leave a strip above a stuck legend where options show. */
 #stg .cqb-stg-head {
 	margin: 0 0 16px;
-}
 	padding-top: 18px;
+}
 
 #stg .cqb-stg-head .cqb-stg-title {
 	margin: 0;
@@ -392,6 +392,28 @@
 }
 
 #stg .cqb-stg-empty.cqb-show { display: block; }
+
+/* ---- Phones ----------------------------------------------- */
+/* Upright, the navigation sits above the page; on a small phone held sideways
+ * there is no height for that, so it stays beside it, narrower. */
+@media (max-width: 640px) and (min-height: 480px) {
+	#stg #stg_c { flex-direction: column; }
+
+	#stg #stg_c .lm.list-group {
+		flex: 0 0 auto;
+		width: auto;
+		max-height: 28vh;
+		border-right: 0;
+		border-bottom: 1px solid var(--qb-border);
+	}
+}
+
+@media (max-width: 640px) and (max-height: 479.98px) {
+	#stg #stg_c .lm.list-group {
+		flex-basis: 160px;
+		width: 160px;
+	}
+}
 
 /* ============================================================
  * Shared layout primitives (reused by the plugin-pages module)

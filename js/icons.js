@@ -420,8 +420,7 @@
 		controls.appendChild(search); controls.appendChild(chips);
 		var gridWrap = el("div", "cqb-grid-wrap");
 		var grid = el("div", "cqb-grid"); grid.setAttribute("role", "listbox"); grid.setAttribute("aria-label", t("cqb_icons_tab_icons", "Icons"));
-		var sentinel = el("div"); sentinel.style.height = "1px";
-		gridWrap.appendChild(grid); gridWrap.appendChild(sentinel);
+		gridWrap.appendChild(grid);
 		iconsPanel.appendChild(controls); iconsPanel.appendChild(gridWrap);
 
 		/* tint bar + preview */
@@ -475,7 +474,7 @@
 			backdrop: backdrop, panel: panel, sub: sub, close: close,
 			tabIcons: tabIcons, tabUpload: tabUpload,
 			iconsPanel: iconsPanel, uploadPanel: uploadPanel,
-			searchInput: searchInput, chips: chips, grid: grid, gridWrap: gridWrap, sentinel: sentinel,
+			searchInput: searchInput, chips: chips, grid: grid, gridWrap: gridWrap,
 			swatches: swatches, prevIcon: prevIcon, prevText: prevText,
 			drop: drop, fileInput: fileInput, upPreview: upPreview, upImg: upImg, upName: upName,
 			resetBtn: resetBtn, cancelBtn: cancelBtn, useBtn: useBtn, deleteBtn: deleteBtn, uploadBtn: uploadBtn,
@@ -521,13 +520,13 @@
 		picker.state.rovingIndex = idx;
 	}
 
-	var hideTimer = null;
+	var closeTimer = null;
 	function closePicker() {
 		if (!picker) return;
 		picker.backdrop.classList.remove("is-open");
 		var p = picker;
-		clearTimeout(hideTimer);
-		hideTimer = setTimeout(function () { p.backdrop.style.display = "none"; }, 160);
+		clearTimeout(closeTimer);
+		closeTimer = setTimeout(function () { p.backdrop.style.display = "none"; }, 160);
 		if (picker.state.lastFocus && picker.state.lastFocus.focus) {
 			try { picker.state.lastFocus.focus(); } catch (e) {}
 		}
@@ -959,7 +958,7 @@
 				p.state.hasUpload = res.kind === "custom";
 				if (p.uploadPanel.hidden === false) selectTab("upload");
 			});
-			clearTimeout(hideTimer);
+			clearTimeout(closeTimer);
 			p.backdrop.style.display = "flex";
 			// force reflow then animate in
 			void p.backdrop.offsetWidth;

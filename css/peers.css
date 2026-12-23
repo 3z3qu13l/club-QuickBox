@@ -11,9 +11,9 @@
 
 /* ============================================================
  * Address -- the IP/host only (as the core gives it, port included),
- * in the mono font. The geoip plugin drops its flag .stable-icon into
- * this cell; it is hidden here and rendered in the Flags column instead,
- * so no space is reserved for it.
+ * in the mono font. The core draws the geoip flag .stable-icon in the
+ * first column, whichever it is; it is hidden there while the Flags column
+ * shows the flag, so no space is reserved for it.
  * ============================================================ */
 #PeerList td[data-cqb-col="name"] > div {
 	font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace !important;
@@ -29,19 +29,21 @@
 	text-overflow: ellipsis;
 }
 
-#PeerList td[data-cqb-col="name"] .stable-icon {
+#PeerList tr:has(td[data-cqb-col="flags"]:not([style*="display: none"]) .cqb-flag-geo) .stable-icon {
 	display: none;
 }
 
 /* ============================================================
  * Flags -- the framed country flag first (when geoip knows it), then
- * one glyph chip per peer flag. js/peers.js hides the core letters and
- * injects .cqb-flags (right-aligned to match the column). The flag is a
+ * one glyph chip per peer flag. js/peers.js replaces the core letters with
+ * .cqb-flags; font-size 0 hides them until it runs. The flag is a
  * 16x12 raster frame; each chip is an 18px tinted square with a masked
  * glyph: incoming reads neutral, encrypted primary, snubbed warning.
  * ============================================================ */
 #PeerList td[data-cqb-col="flags"] > div {
-	display: none;
+	margin: 0;
+	padding: 0;
+	font-size: 0;
 }
 
 #PeerList .cqb-flag-geo {

@@ -19,7 +19,7 @@
 	/* Cache key for every theme asset URL. The build tool rewrites the value
 	 * whenever a theme file changes, so a changed file always resolves to a new
 	 * URL and no stale copy is served from the browser cache. */
-	var CQB_REV = "434429bce8";
+	var CQB_REV = "73fd03cefe";
 	/* The released theme version (major.minor.patch). The release tool rewrites
 	 * this value; it is surfaced on window.cqb.version for About/diagnostics. */
 	var CQB_VERSION = "2.7.3";
@@ -304,6 +304,12 @@
 			parent.appendChild(ctrl);
 			if (ctrl.tagName === "SELECT" && trig && trig.classList.contains("cqb-select-trigger")) parent.appendChild(trig);
 		},
+		/* Draw a table's colsdata widths. resizeColumn() skips columns it has sized
+		 * once, until its flag is cleared. */
+		applyColumnWidths: function (obj) {
+			obj._colsSized = false;
+			obj.resizeColumn();
+		},
 		/* Mark an element for the one shared custom tooltip. Never a native
 		 * title= (that bypasses theme styling); the delegated listeners below
 		 * drive display, so this just records the text. */
@@ -358,7 +364,15 @@
 	 * nodes and new title= attributes, and drive the one tooltip by delegation
 	 * (400ms hover delay, keyboard focus shows it, Escape or blur hides it). */
 	function closestTip(node) {
-		return node && node.closest ? node.closest("[data-cqb-tip]") : null;
+		var el = node && node.closest ? node.closest("[data-cqb-tip]") : null;
+		/* ruTorrent clears a table cell's tooltip by removing a title= that was
+		 * already moved here, which no observer sees: in an emptied cell the tip is
+		 * the old text, so drop it and fall back to the row's. */
+		if (el && el.tagName === "TD" && el.closest(".stable-body") && !el.textContent.trim()) {
+			el.removeAttribute("data-cqb-tip");
+			return closestTip(el.parentNode);
+		}
+		return el;
 	}
 	migrateTree(document.body || root);
 	if (window.MutationObserver) {
@@ -383,7 +397,7 @@
 		if (el) scheduleTip(el, e.clientX);
 	});
 	document.addEventListener("mouseout", function (e) {
-		if (closestTip(e.target) === tipTarget && tipTarget) hideTip();
+		if (tipTarget && tipTarget.contains(e.target)) hideTip();
 	});
 	document.addEventListener("focusin", function (e) {
 		var el = closestTip(e.target);

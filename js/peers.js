@@ -80,10 +80,11 @@
 	/* ---- per-column decorators ------------------------------------------- */
 
 	/* The country code the geoip plugin attached to the row's .stable-icon
-	 * (geoip geoip_flag_<cc>), read off the Address cell. The flag itself renders
-	 * in the Flags column, never in Address. */
+	 * (geoip geoip_flag_<cc>). The core puts that icon in the row's first cell,
+	 * whichever column it is (stock geoip adds Country there); the flag itself
+	 * renders in the Flags column. */
 	function rowCC(tr) {
-		var icon = tr && tr.querySelector("td[data-cqb-col='name'] .stable-icon");
+		var icon = tr && tr.querySelector(".stable-icon");
 		if (!icon) return "";
 		var m = /geoip_flag_([a-z]{2})/i.exec(icon.className || "");
 		return m ? m[1].toLowerCase() : "";
@@ -122,20 +123,28 @@
 	}
 
 	/* Flags column: the country flag first (when geoip knows it), then one chip per
-	 * I/E/S peer flag. Never empty while the country is known. */
+	 * I/E/S peer flag. Never empty while the country is known. The chips replace the
+	 * letters inside the core <div>: the core writes a cell through its first or its
+	 * last child, so a second child would be overwritten. A core write drops the box;
+	 * until then the box holds the letters. */
 	function decorateFlags(td, tr) {
 		var div = firstDiv(td);
-		var letters = div ? (div.textContent || "").trim() : "";
+		if (!div) return;
+		var box = div.querySelector(".cqb-flags");
+		var letters = box ? box.getAttribute("data-letters") : (div.textContent || "").trim();
 		var cc = rowCC(tr);
-		var sig = cc + "|" + letters;
-		var box = td.querySelector(".cqb-flags");
-		if (box && box.getAttribute("data-f") === sig) return;
+		if (box && box.getAttribute("data-cc") === cc) return;
 		if (!box) {
+			/* Text only: when Flags is the first column, the div also holds the row icon. */
+			for (var n = div.childNodes.length - 1; n >= 0; n--) {
+				if (div.childNodes[n].nodeType === 3) div.removeChild(div.childNodes[n]);
+			}
 			box = document.createElement("span");
 			box.className = "cqb-flags";
-			td.insertBefore(box, td.firstChild);
+			box.setAttribute("data-letters", letters);
+			div.appendChild(box);
 		}
-		box.setAttribute("data-f", sig);
+		box.setAttribute("data-cc", cc);
 		box.textContent = "";
 		if (cc) box.appendChild(makeGeoFlag(cc, countryName(tr, cc)));
 		for (var i = 0; i < FLAGS.length; i++) {
@@ -214,8 +223,8 @@
 		return cont.querySelectorAll(".stable-body tbody:not(.stable-virtpad) tr");
 	}
 
-	/* Tag every cell's data-cqb-col FIRST so the Flags pass can read the Address
-	 * flag + country name by selector, then decorate. */
+	/* Tag every cell's data-cqb-col FIRST so the Flags pass can read the country
+	 * name by selector, then decorate. */
 	function decorateAll(cont, ids) {
 		var rows = realRows(cont);
 		for (var i = 0; i < rows.length; i++) {
@@ -319,52 +328,52 @@
 	 * clips; floor it to the full cluster. */
 	var NAME_MIN = 150, VER_MIN = 140, FLAGS_MIN = 112, lastSig = "";
 
+	/* Up to 2.7.3 a clipped header's column got wider in the settings on every poll.
+	 * A saved width past any header, on a column the user never sized, comes from
+	 * that: start over, applyMinimums fits it to its header. */
+	function resetRunaway(obj) {
+		var uset = userWidths();
+		obj.colsdata.forEach(function (c) {
+			if (uset.indexOf(c.id) === -1 && (parseInt(c.width, 10) || 0) > 250) c.width = 100;
+		});
+		cqb.applyColumnWidths(obj);
+	}
+
 	/* Floor every enabled column so its header text is never clipped: Flags to the
 	 * flag+chips cluster, and each column to its header's intrinsic width + 2px of
 	 * slack. A column the user sized by hand is left to ellipsize with a tooltip
 	 * instead of growing. Returns true if any colsdata width changed. */
 	function applyMinimums(obj, cont, uset) {
 		var heads = cont.querySelectorAll("thead td");
-		var order = obj.colOrder || [];
 		var changed = false;
 		for (var di = 0; di < heads.length; di++) {
-			var oi = order.length ? order[di] : di;
-			if (oi == null) oi = di;
-			var c = obj.colsdata[oi];
+			var c = obj.colsdata[di]; /* display order, like the header cells */
 			if (!c || !c.enabled) continue;
 			var sized = uset.indexOf(c.id) !== -1;
-			if (c.id === "flags" && !sized && (parseInt(c.width, 10) || 0) < FLAGS_MIN) { c.width = FLAGS_MIN; changed = true; }
 			var d = heads[di].querySelector("div");
 			if (!d) continue;
 			var clip = d.scrollWidth > d.clientWidth + 1;
 			if (clip && !sized) {
-				c.width = (parseInt(c.width, 10) || 0) + (d.scrollWidth - d.clientWidth) + 6;
+				/* From the drawn width, so a width not drawn yet is never added to. */
+				c.width = heads[di].offsetWidth + (d.scrollWidth - d.clientWidth) + 6;
 				changed = true;
 			} else if (clip && cqb.tooltip) {
 				cqb.tooltip(d, (c.text || d.textContent || "").trim());
 			} else if (d.getAttribute("data-cqb-tip")) {
 				d.removeAttribute("data-cqb-tip");
 			}
+			if (c.id === "flags" && !sized && (parseInt(c.width, 10) || 0) < FLAGS_MIN) { c.width = FLAGS_MIN; changed = true; }
 		}
 		return changed;
 	}
 
-	function lastVisibleCol(obj) {
-		var order = obj.colOrder || [], last = null;
-		for (var di = 0; di < order.length; di++) {
-			var c = obj.colsdata[order[di]];
-			if (c && c.enabled) last = c;
-		}
-		return last;
-	}
-
 	/* Distribute the pane slack to the fillers the user has NOT resized (Address
-	 * first, then Client); once both are user-sized the slack goes to the last
-	 * visible column, so the table always fills. User-resized columns keep their
-	 * width; everything else keeps its header-floored minimum. */
+	 * first, then Client); once both are user-sized the table keeps its width.
+	 * User-resized columns keep theirs; everything else keeps its header-floored
+	 * minimum. */
 	function fitColumns(cont) {
 		var obj = tableObj();
-		if (!obj || !obj.colsdata) return;
+		if (!obj || !obj.colsdata || obj.isResizing) return; /* never against a drag under way */
 		var body = cont.querySelector(".stable-body");
 		var avail = body ? body.clientWidth : 0;
 		if (!avail) return;
@@ -382,8 +391,7 @@
 		var fillers = [];
 		if (nameCol && uset.indexOf("name") === -1) fillers.push(nameCol);
 		if (verCol && uset.indexOf("version") === -1) fillers.push(verCol);
-		if (!fillers.length) { var lv = lastVisibleCol(obj); if (lv) fillers.push(lv); }
-		if (!fillers.length) { if (changed) obj.resizeColumn(); return; }
+		if (!fillers.length) { if (changed) cqb.applyColumnWidths(obj); return; }
 
 		var sig = avail + ":" + n + ":" + uset.slice().sort().join(",");
 		if (sig === lastSig && !changed) return;
@@ -404,17 +412,18 @@
 			if (fillers[1].width !== verW) { fillers[1].width = verW; touched = true; }
 		} else {
 			var f = fillers[0];
-			var floor = f.id === "name" ? NAME_MIN : (f.id === "version" ? VER_MIN : (parseInt(f.width, 10) || 0));
+			var floor = f.id === "name" ? NAME_MIN : VER_MIN;
 			var w = Math.max(floor, pool);
 			if (f.width !== w) { f.width = w; touched = true; }
 		}
-		if ((touched || changed) && typeof obj.resizeColumn === "function") obj.resizeColumn();
+		if (touched || changed) cqb.applyColumnWidths(obj);
 	}
 
 	/* ---- observer + wiring ----------------------------------------------- */
 
 	function run(cont) {
 		var obj = tableObj();
+		if (obj && !obj._cqbLock) resetRunaway(obj);
 		if (obj) { installLock(obj, cont); if (obj.ids) decorateAll(cont, obj.ids); }
 		fitColumns(cont);
 		updateEmpty(cont);

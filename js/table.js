@@ -110,16 +110,22 @@
 	 * for "756.00 MiB", Status for the state pill, the DL/UL transfer rate for
 	 * "1023.9 KiB/s", ETA for "100d 23h", and the Created On / Added On date for
 	 * the full "DD.MM.YYYY HH:MM:SS" stamp. Lift each to a fit floor (by stable
-	 * column id, only when narrower, so a user who widened it keeps their
-	 * width). */
-	var WIDTH_FLOOR = { size: 84, status: 156, created: 180, dl: 88, ul: 88, eta: 72, addtime: 132 };
+	 * column id: [core default, floor]), only while it still has the core's
+	 * default width, so a column sized by hand keeps its width. */
+	var WIDTH_FLOOR = {
+		size: [70, 84], status: [100, 156], created: [110, 180], dl: [70, 88], ul: [70, 88],
+		eta: [60, 72], addtime: [110, 132]
+	};
 	/* The History table (hst) shares those same formatted date/size values but
 	 * kept the plugin's narrower defaults (date 110, size 70). Once the body
 	 * font moved to the wider Inter face, "DD.MM.YYYY HH:MM:SS" and "388.00 MiB"
 	 * no longer fit those defaults and ellipsized. Floor the History date/size
 	 * columns by id, the same way: only a column left at its narrow default is
-	 * lifted, a hand-widened one is kept, and it is immune to hide/reorder. */
-	var HST_WIDTH_FLOOR = { time: 132, created: 132, seedingtime: 132, addtime: 132, size: 84, label: 72 };
+	 * lifted, a hand-sized one is kept, and it is immune to hide/reorder. */
+	var HST_WIDTH_FLOOR = {
+		time: [110, 132], created: [110, 132], seedingtime: [110, 132], addtime: [110, 132],
+		size: [70, 84], label: [60, 72]
+	};
 	function floorColumns(key, floors) {
 		var t = window.theWebUI && theWebUI.tables ? theWebUI.tables[key] : null;
 		var obj = t && t.obj;
@@ -127,9 +133,9 @@
 		var changed = false;
 		obj.colsdata.forEach(function (c) {
 			var floor = floors[c.id];
-			if (floor && (parseInt(c.width, 10) || 0) < floor) { c.width = floor; changed = true; }
+			if (floor && parseInt(c.width, 10) === floor[0]) { c.width = floor[1]; changed = true; }
 		});
-		if (changed && typeof obj.resizeColumn === "function") obj.resizeColumn();
+		if (changed) cqb.applyColumnWidths(obj);
 	}
 	function enforceColumnWidths() {
 		try { floorColumns("trt", WIDTH_FLOOR); } catch (e) { /* never break the bundle */ }

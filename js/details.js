@@ -79,7 +79,6 @@
 	 * live active tab instead of trusting the "gcont" default. */
 	function resolveActiveTab() {
 		try {
-			if (window.theTabs && theTabs.activeId) return theTabs.activeId;
 			var li = document.querySelector("#tabbar li.selected, #tabbar li.active");
 			if (li && li.id && li.id.indexOf("tab_") === 0) return li.id.slice(4);
 		} catch (e) {}
@@ -125,7 +124,6 @@
 		if (full == null || full === "") {
 			container.textContent = "—";
 			container.classList.add("cqb-muted");
-			if (cqb && cqb.tooltip) cqb.tooltip(container, "");
 			container.removeAttribute("data-cqb-tip");
 			return;
 		}
@@ -197,9 +195,11 @@
 	 * ---------------------------------------------------------- */
 	var ov = null;              /* references to the widgets we update live */
 	var lastDID = null;
-	var SPARK_MAX = 24;         /* ~60s of samples at the 2.5s default refresh */
+	var lastData = null;        /* torrent object last sampled: a new one per refresh */
+	var SPARK_MS = 60000;
 	var sparkDown = [];
 	var sparkUp = [];
+	var sparkAt = [];           /* sample times, so the lines span 60s at any interval */
 	var RING_R = 38;            /* ring radius; circumference below */
 	var RING_C = 2 * Math.PI * RING_R;
 
@@ -393,7 +393,11 @@
 			var trkUrlWrap = el("div", "cqb-meta-value cqb-trunc-wrap", trkUrlRow);
 			var trkUrl = el("div", "cqb-trunc", trkUrlWrap);
 			trkUrl.textContent = "—";
-			trkUrlWrap.appendChild(copyButton(function () { return spanText("tu"); }));
+			/* Not #tu: the core appends " of n" to it when there are several trackers. */
+			trkUrlWrap.appendChild(copyButton(function () {
+				var trks = theWebUI.trackers[theWebUI.dID];
+				return trks && trks[0] ? trks[0].name : "";
+			}));
 			var trkStatusRow = el("div", "cqb-meta", tracker);
 			el("div", "cqb-meta-label", trkStatusRow).textContent = t("cqb_det_status", "Status");
 			var trkStatusVal = el("div", "cqb-meta-value cqb-status-cell", trkStatusRow);
@@ -503,19 +507,22 @@
 		return unannounced ? "updating" : "";
 	}
 
-	function renderGeneral(sample) {
+	function renderGeneral() {
 		try {
 			if (!ov || !window.theWebUI) return;
 			var dID = theWebUI.dID;
 			if (!dID || !theWebUI.torrents || !theWebUI.torrents[dID]) return;
 			var d = theWebUI.torrents[dID];
 
-			if (dID !== lastDID) { sparkDown = []; sparkUp = []; lastDID = dID; }
-			if (sample) {
+			if (dID !== lastDID) { sparkDown = []; sparkUp = []; sparkAt = []; lastDID = dID; }
+			/* The core updates the details several times per refresh. */
+			if (d !== lastData) {
+				lastData = d;
+				var now = Date.now();
 				sparkDown.push(Math.max(0, d.dl || 0));
 				sparkUp.push(Math.max(0, d.ul || 0));
-				if (sparkDown.length > SPARK_MAX) sparkDown.shift();
-				if (sparkUp.length > SPARK_MAX) sparkUp.shift();
+				sparkAt.push(now);
+				while (sparkAt[0] < now - SPARK_MS) { sparkAt.shift(); sparkDown.shift(); sparkUp.shift(); }
 			}
 			if (currentTab !== "gcont") return;
 
@@ -675,7 +682,7 @@
 				if (typeof updateDetails === "function") {
 					theWebUI.updateDetails = function () {
 						var r = updateDetails.apply(this, arguments);
-						renderGeneral(true);
+						renderGeneral();
 						return r;
 					};
 				}
@@ -683,7 +690,7 @@
 			}
 			currentTab = resolveActiveTab();
 			refreshEmpty();
-			renderGeneral(true);
+			renderGeneral();
 		} catch (e) { /* never break the bundle */ }
 	}
 
@@ -1246,6 +1253,22 @@
 			panel.style.top = Math.max(pad, r.bottom + gap) + "px";
 			panel.style.left = Math.min(Math.max(pad, r.right - pw), Math.max(pad, vw - pw - pad)) + "px";
 		}
+		function onKey(e) {
+			var rows = panel.querySelectorAll(".cqb-tab-more-opt");
+			var at = Array.prototype.indexOf.call(rows, document.activeElement);
+			var to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: rows.length - 1 }[e.key];
+			if (to !== undefined) {
+				e.preventDefault();
+				if (rows.length) rows[(to + rows.length) % rows.length].focus();
+			} else if (e.key === "Escape") {
+				/* ruTorrent's document Esc handler would also clear the search. */
+				e.preventDefault();
+				e.stopPropagation();
+				close(true);
+			} else if (e.key === "Tab") {
+				close(true); /* the browser then moves on from the More button */
+			}
+		}
 		function open() {
 			panel = document.createElement("div");
 			panel.className = "cqb-select-panel cqb-tab-more-panel";
@@ -1279,6 +1302,8 @@
 					try { if (window.theTabs) theTabs.show(li.id.slice(4)); } catch (ex) {}
 					close(true);
 				});
+				row.addEventListener("focus", function () { row.classList.add("cqb-active"); });
+				row.addEventListener("blur", function () { row.classList.remove("cqb-active"); });
 				list.appendChild(row);
 			});
 			panel.appendChild(list);
@@ -1286,6 +1311,8 @@
 			btn.setAttribute("aria-expanded", "true");
 			place();
 			panel.classList.add("cqb-open");
+			panel.addEventListener("keydown", onKey);
+			if (list.firstChild) list.firstChild.focus();
 			document.addEventListener("mousedown", onDown, true);
 			window.addEventListener("resize", onMove);
 			window.addEventListener("scroll", onMove, true);
@@ -1293,7 +1320,7 @@
 		btn.addEventListener("click", function () { if (panel) close(true); else open(); });
 		btn.addEventListener("keydown", function (e) {
 			if (!panel && (e.key === "Enter" || e.key === " " || e.key === "Spacebar" || e.key === "ArrowDown")) { e.preventDefault(); open(); }
-			else if (panel && e.key === "Escape") { e.preventDefault(); close(true); }
+			else if (panel) onKey(e);
 		});
 	}
 

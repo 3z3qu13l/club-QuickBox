@@ -63,37 +63,33 @@
 
 	/* Cell count + per-cell completion for the active mode. Downloaded reads
 	 * one bitfield nibble per cell (popcount over its 4 chunk-bits = true
-	 * completion). Seen reads one availability byte per cell, normalized to the
+	 * completion); the bitfield is padded to whole bytes, so its last nibble may
+	 * hold no chunk at all and the last one that does may be partial. Seen reads one availability byte per cell, normalized to the
 	 * busiest cell so the sequential scale uses its full range. */
 	function cellCount(d, mode) {
 		if (mode) return d.seen ? Math.floor(d.seen.length / 2) : 0;
-		return d.chunks ? d.chunks.length : 0;
+		return d.chunks ? Math.min(d.chunks.length, Math.ceil(d.tsize / 4)) : 0;
 	}
 	function seenMax(d) {
 		var mx = 1, n = Math.floor((d.seen || "").length / 2), i;
 		for (i = 0; i < n; i++) { var v = parseInt(d.seen.substr(2 * i, 2), 16) || 0; if (v > mx) mx = v; }
 		return mx;
 	}
-	function completionAt(d, mode, i, cells, mx) {
+	function completionAt(d, mode, i, mx) {
 		if (mode) {
 			var v = parseInt((d.seen || "").substr(2 * i, 2), 16) || 0;
 			return v / mx;
 		}
 		var nib = parseInt((d.chunks || "").charAt(i), 16);
 		if (isNaN(nib)) return 0;
-		var bits = (i < cells - 1) ? 4 : ((d.tsize - i * 4) || 4);
-		if (bits > 4) bits = 4; if (bits < 1) bits = 1;
-		return NIBBLE_BITS[nib] / bits;
-	}
-	function chunksPerCell(d, cells) {
-		return Math.max(1, Math.round((d.tsize || cells) / (cells || 1)));
+		return NIBBLE_BITS[nib] / Math.min(4, d.tsize - i * 4);
 	}
 	/* Value of a drawn cell grouping g data cells: mean completion when
 	 * Downloaded, the best availability when Seen. */
 	function groupValue(d, mode, i, g, cells, mx) {
 		var a = i * g, b = Math.min(a + g, cells), sum = 0, best = 0;
 		for (var k = a; k < b; k++) {
-			var v = completionAt(d, mode, k, cells, mx);
+			var v = completionAt(d, mode, k, mx);
 			sum += v;
 			if (v > best) best = v;
 		}
@@ -147,10 +143,8 @@
 		var segGrp = document.createElement("div");
 		segGrp.className = "qb-seg"; segGrp.setAttribute("role", "tablist");
 		segGrp.setAttribute("aria-label", t("cqb_chunks_mode", "Chunk map mode"));
-		var segDl = seg(0, t("cqb_chunks_downloaded", "Downloaded"));
-		segGrp.appendChild(segDl);
-		var segSeen = null;
-		if (seenSupported()) { segSeen = seg(1, t("cqb_chunks_seen", "Seen")); segGrp.appendChild(segSeen); }
+		segGrp.appendChild(seg(0, t("cqb_chunks_downloaded", "Downloaded")));
+		if (seenSupported()) segGrp.appendChild(seg(1, t("cqb_chunks_seen", "Seen")));
 
 		bar.appendChild(stats); bar.appendChild(segGrp);
 
@@ -165,7 +159,7 @@
 		pane.insertBefore(rootEl, pane.firstChild);
 
 		ui = {
-			root: rootEl, bar: bar, seg: segGrp, segDl: segDl, segSeen: segSeen,
+			root: rootEl, seg: segGrp,
 			cCount: cCount.v, cSize: cSize.v, cDone: cDone.v, done: cDone.el, note: note,
 			strip: strip, gridWrap: gridWrap, grid: grid
 		};
@@ -283,7 +277,7 @@
 		var maxRows = Math.max(1, Math.floor((MAX_CANVAS / (window.devicePixelRatio || 1) + GAP) / (CELL + GAP)));
 		var g = Math.max(1, Math.ceil(cells / (cols * maxRows)));
 		var shown = Math.ceil(cells / g);
-		var cpc = chunksPerCell(d, cells) * g;
+		var cpc = (mode ? 1 : 4) * g;
 		ui.note.textContent = (cpc === 1
 			? t("cqb_chunks_cell_one", "1 cell = {n} chunk")
 			: t("cqb_chunks_cell_many", "1 cell = {n} chunks")).replace("{n}", cpc);
@@ -314,7 +308,7 @@
 			var c0 = Math.floor(px / stripW * cells);
 			var c1 = Math.max(c0 + 1, Math.floor((px + 1) / stripW * cells));
 			var sum = 0, cnt = 0;
-			for (var c = c0; c < c1 && c < cells; c++) { sum += completionAt(d, mode, c, cells, mx); cnt++; }
+			for (var c = c0; c < c1 && c < cells; c++) { sum += completionAt(d, mode, c, mx); cnt++; }
 			var avg = cnt ? sum / cnt : 0;
 			if (avg > 0) { sctx.fillStyle = rgba(pal.fill, fillAlpha(avg)); sctx.fillRect(px, 0, 1, STRIP_H); }
 		}
@@ -369,7 +363,6 @@
 
 	/* ---- data ingress (wrap the chunks plugin) --------------------------- */
 	function onDraw(d) {
-		if (!d || !(d.chunks || d.seen)) return;
 		if (!ensureUI()) return;
 		state = { chunks: d.chunks, seen: d.seen, size: d.size, tsize: d.tsize, mode: getMode() };
 		if (state.mode && !seenSupported()) state.mode = 0;
@@ -387,18 +380,27 @@
 	function wrap(cp) {
 		if (!cp || cp._cqbWrapped) return;
 		cp._cqbWrapped = true;
-		var dOrig = cp.drawChunks;
+		var dOrig = cp.drawChunks, drawing = false, shownHash = null;
 		if (typeof dOrig === "function") {
 			cp.drawChunks = function (d) {
+				/* The plugin clears its hidden table on every draw; following it would
+				 * empty the canvas and lose the scroll position at each refresh. */
+				drawing = true;
 				try { dOrig.call(this, d); } catch (e) {}
-				try { onDraw(d); } catch (e) {}
+				drawing = false;
+				try {
+					var has = d && (d.chunks || d.seen);
+					if (!has || this.hash !== shownHash) onClear();
+					shownHash = this.hash;
+					if (has) onDraw(d);
+				} catch (e) {}
 			};
 		}
 		var cOrig = cp.clearChunks;
 		if (typeof cOrig === "function") {
 			cp.clearChunks = function () {
 				try { cOrig.call(this); } catch (e) {}
-				try { onClear(); } catch (e) {}
+				try { if (!drawing) onClear(); } catch (e) {}
 			};
 		}
 	}

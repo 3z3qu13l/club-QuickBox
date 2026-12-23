@@ -568,6 +568,16 @@
 			return out;
 		}
 
+		/* Copy and Save Log read the log's innerText, which has no line break while
+		 * the Formatted view hides the log. */
+		var tasks = window.thePlugins && thePlugins.get ? thePlugins.get("_task") : null;
+		if (tasks && typeof tasks.readConsoleLog === "function") {
+			var coreReadLog = tasks.readConsoleLog;
+			tasks.readConsoleLog = function () {
+				return log.style.display === "none" ? logText(log) : coreReadLog.apply(this, arguments);
+			};
+		}
+
 		function renderMI() {
 			if (ctx.task !== "mediainfo") {
 				seg.style.display = "none";

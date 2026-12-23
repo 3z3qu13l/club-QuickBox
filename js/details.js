@@ -1253,6 +1253,22 @@
 			panel.style.top = Math.max(pad, r.bottom + gap) + "px";
 			panel.style.left = Math.min(Math.max(pad, r.right - pw), Math.max(pad, vw - pw - pad)) + "px";
 		}
+		function onKey(e) {
+			var rows = panel.querySelectorAll(".cqb-tab-more-opt");
+			var at = Array.prototype.indexOf.call(rows, document.activeElement);
+			var to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: rows.length - 1 }[e.key];
+			if (to !== undefined) {
+				e.preventDefault();
+				if (rows.length) rows[(to + rows.length) % rows.length].focus();
+			} else if (e.key === "Escape") {
+				/* ruTorrent's document Esc handler would also clear the search. */
+				e.preventDefault();
+				e.stopPropagation();
+				close(true);
+			} else if (e.key === "Tab") {
+				close(true); /* the browser then moves on from the More button */
+			}
+		}
 		function open() {
 			panel = document.createElement("div");
 			panel.className = "cqb-select-panel cqb-tab-more-panel";
@@ -1286,6 +1302,8 @@
 					try { if (window.theTabs) theTabs.show(li.id.slice(4)); } catch (ex) {}
 					close(true);
 				});
+				row.addEventListener("focus", function () { row.classList.add("cqb-active"); });
+				row.addEventListener("blur", function () { row.classList.remove("cqb-active"); });
 				list.appendChild(row);
 			});
 			panel.appendChild(list);
@@ -1293,6 +1311,8 @@
 			btn.setAttribute("aria-expanded", "true");
 			place();
 			panel.classList.add("cqb-open");
+			panel.addEventListener("keydown", onKey);
+			if (list.firstChild) list.firstChild.focus();
 			document.addEventListener("mousedown", onDown, true);
 			window.addEventListener("resize", onMove);
 			window.addEventListener("scroll", onMove, true);
@@ -1300,7 +1320,7 @@
 		btn.addEventListener("click", function () { if (panel) close(true); else open(); });
 		btn.addEventListener("keydown", function (e) {
 			if (!panel && (e.key === "Enter" || e.key === " " || e.key === "Spacebar" || e.key === "ArrowDown")) { e.preventDefault(); open(); }
-			else if (panel && e.key === "Escape") { e.preventDefault(); close(true); }
+			else if (panel) onKey(e);
 		});
 	}
 

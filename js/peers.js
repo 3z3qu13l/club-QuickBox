@@ -80,10 +80,11 @@
 	/* ---- per-column decorators ------------------------------------------- */
 
 	/* The country code the geoip plugin attached to the row's .stable-icon
-	 * (geoip geoip_flag_<cc>), read off the Address cell. The flag itself renders
-	 * in the Flags column, never in Address. */
+	 * (geoip geoip_flag_<cc>). The core puts that icon in the row's first cell,
+	 * whichever column it is (stock geoip adds Country there); the flag itself
+	 * renders in the Flags column. */
 	function rowCC(tr) {
-		var icon = tr && tr.querySelector("td[data-cqb-col='name'] .stable-icon");
+		var icon = tr && tr.querySelector(".stable-icon");
 		if (!icon) return "";
 		var m = /geoip_flag_([a-z]{2})/i.exec(icon.className || "");
 		return m ? m[1].toLowerCase() : "";
@@ -222,8 +223,8 @@
 		return cont.querySelectorAll(".stable-body tbody:not(.stable-virtpad) tr");
 	}
 
-	/* Tag every cell's data-cqb-col FIRST so the Flags pass can read the Address
-	 * flag + country name by selector, then decorate. */
+	/* Tag every cell's data-cqb-col FIRST so the Flags pass can read the country
+	 * name by selector, then decorate. */
 	function decorateAll(cont, ids) {
 		var rows = realRows(cont);
 		for (var i = 0; i < rows.length; i++) {

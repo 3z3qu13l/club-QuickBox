@@ -11,16 +11,13 @@
  *       the bundled changelogs newest first, each rendered from a SAFE markdown
  *       subset (headings, bullets, inline code; links shown as plain text) with
  *       DOM + textContent only -- never innerHTML of fetched text;
- *    3. a courtesy check for a newer release, fetched at most once a day from a
- *       single fixed raw.githubusercontent URL with no credentials, deferred
- *       until idle and never blocking render. Any failure degrades silently to
- *       the bundled changelogs.
+ *    3. on QuickBox (the qb_theme cookie is present), the update the dashboard
+ *       reports. A stock ruTorrent never checks for one: swizzin's box update
+ *       brings the theme up to date, and no browser contacts GitHub.
  *
  *  A known update shows a quiet dot on the Help button, an "Update vX.Y.Z" pill
- *  beside it, and a one-time toast per version. On QuickBox (the qb_theme
- *  cookie is present) the dashboard reports the latest version first and, for
- *  an admin, runs the update from the toast or the update card; a stock
- *  ruTorrent never sends a dashboard request.
+ *  beside it, and a one-time toast per version; for an admin, the toast and the
+ *  update card run the update.
  *
  *  The one opener window.cqb.openWhatsNew is shared by the Help-dialog link and
  *  the command palette, so there is a single entry point and no new nav item.
@@ -40,15 +37,6 @@
 	/* Cache key for the theme's own asset URLs; init.js exposes it on cqb.rev.
 	 * The local changelog fetches carry it so an update never serves stale notes. */
 	var REV = cqb.rev || VERSION || "";
-
-	/* The update check reads ONLY this fixed URL: swizzin's fork, whose main
-	 * branch is what box update installs, so a newer index.json there means
-	 * box update has a newer release to give. */
-	var REMOTE_BASE = "https://raw.githubusercontent.com/3z3qu13l/club-QuickBox/main/";
-	var REMOTE_INDEX = REMOTE_BASE + "changelogs/index.json";
-	var CACHE_KEY = "cqb-update-check";
-	var DAY = 86400000;
-	var FETCH_TIMEOUT = 6000;
 
 	/* Strict validators. An index entry is trusted only when every field matches;
 	 * the file path pattern also bounds what URL the notes fetch may ever build. */
@@ -88,13 +76,6 @@
 			out.push({ version: e.version, date: e.date, file: e.file });
 		}
 		return out;
-	}
-	function newestEntry(idx) {
-		var best = null;
-		for (var i = 0; i < idx.length; i++) {
-			if (!best || isNewer(idx[i].version, best.version)) best = idx[i];
-		}
-		return best;
 	}
 
 	/* ============================================================
@@ -192,40 +173,17 @@
 	}
 
 	/* ============================================================
-	 * Update check -- one fixed URL, no credentials, once per day, deferred.
+	 * Known update.
 	 * ============================================================ */
-	var updateInfo = null; // { version, file } of the newest remote release, or null
 
-	function readCache() {
-		try {
-			var raw = window.localStorage.getItem(CACHE_KEY);
-			if (!raw) return null;
-			var o = JSON.parse(raw);
-			return (o && typeof o === "object") ? o : null;
-		} catch (e) { return null; }
-	}
-	function writeCache(o) {
-		try { window.localStorage.setItem(CACHE_KEY, JSON.stringify(o)); } catch (e) { /* storage unavailable */ }
-	}
-
-	/* The known newer release, or null when the newest seen is not ahead of us.
-	 * When the dashboard answered, its latest version decides; the notes still
-	 * come from the theme's own changelog file for that version. */
+	/* The newer version the dashboard reports, or null when it is not ahead of us. */
 	function knownUpdate() {
-		if (dash) {
-			if (!dash.updateAvailable || !isNewer(dash.latest, VERSION)) return null;
-			return { version: dash.latest, file: "changelogs/v" + dash.latest + ".md" };
-		}
-		if (updateInfo && updateInfo.version && isNewer(updateInfo.version, VERSION)) return updateInfo;
-		return null;
+		if (!dash || !dash.updateAvailable || !isNewer(dash.latest, VERSION)) return null;
+		return { version: dash.latest };
 	}
 	function markUpdateDot() {
 		var h = document.getElementById("mnu_help");
 		if (h && h.classList) h.classList.toggle("cqb-has-update", !!knownUpdate());
-	}
-	function applyResult(version, file) {
-		updateInfo = (version && file) ? { version: version, file: file } : null;
-		refreshUpdateUi();
 	}
 
 	function defer(fn) {
@@ -233,47 +191,10 @@
 		else setTimeout(fn, 2500);
 	}
 
-	function doRemoteCheck() {
-		var ctrl = (typeof AbortController === "function") ? new AbortController() : null;
-		var timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) { /* ignore */ } }, FETCH_TIMEOUT) : null;
-		/* Record the attempt time whatever the outcome, so a failure still caps
-		 * the check at once per day; version/file are kept only on a valid hit. */
-		function finish(version, file) {
-			if (timer) { clearTimeout(timer); timer = null; }
-			writeCache({ ts: Date.now(), version: version || "", file: file || "" });
-			applyResult(version, file);
-		}
-		if (typeof fetch !== "function") { finish("", ""); return; }
-		fetch(REMOTE_INDEX, {
-			credentials: "omit",
-			referrerPolicy: "no-referrer",
-			signal: ctrl ? ctrl.signal : undefined
-		}).then(function (r) {
-			if (!r.ok) throw 0;
-			return r.json();
-		}).then(function (data) {
-			var idx = validIndex(data);
-			var newest = idx ? newestEntry(idx) : null;
-			if (newest) finish(newest.version, newest.file);
-			else finish("", "");
-		}).catch(function () { finish("", ""); });
-	}
-
-	function scheduleCheck() {
-		var cached = readCache();
-		var now = Date.now();
-		if (cached && typeof cached.ts === "number" && (now - cached.ts) < DAY) {
-			applyResult(cached.version, cached.file); // fresh: no network
-			return;
-		}
-		defer(doRemoteCheck);
-	}
-
 	/* ============================================================
 	 * Dashboard status + update (QuickBox only). The qb_theme cookie is the
-	 * QuickBox signal; without it no /api request is ever made, so a stock
-	 * ruTorrent keeps the GitHub check above. Any dashboard error (signed out,
-	 * no such route, offline) falls back to that check silently.
+	 * QuickBox signal; without it no /api request is ever made. Any dashboard
+	 * error (signed out, no such route, offline) shows no update.
 	 * ============================================================ */
 	var API_STATUS = "/api/apps/rutorrent/theme";
 	var API_UPDATE = "/api/apps/rutorrent/theme/update";
@@ -336,11 +257,11 @@
 
 	function canUpdateNow() { return !!(dash && dash.canUpdate && knownUpdate()); }
 
-	/* QuickBox: ask the dashboard first; on any failure run the GitHub check. */
+	/* QuickBox only: ask the dashboard, silent on any failure. */
 	function startCheck() {
-		if (!onQuickBox()) { scheduleCheck(); return; }
+		if (!onQuickBox()) return;
 		defer(function () {
-			fetchStatus().catch(function () { scheduleCheck(); });
+			fetchStatus().catch(function () { /* no update shown */ });
 		});
 	}
 
@@ -634,10 +555,7 @@
 			renderJob();
 		}
 		sec.appendChild(lineWithCmd(t("cqb_wn_update_manual", "swizzin: run {cmd} as root."), "box update"));
-		var slot = document.createElement("div");
-		slot.className = "cqb-wn-remote";
-		sec.appendChild(slot);
-		return { sec: sec, slot: slot };
+		return sec;
 	}
 
 	/* Re-centre the window after its height changes. The body cap bounds the
@@ -651,15 +569,6 @@
 				theDialogManager.center("cqbWhatsNew");
 			}
 		} catch (e) { /* centre is best-effort */ }
-	}
-
-	/* Fetch the newer release's notes from the same fixed base + the validated
-	 * file path, with no credentials. Silent on any failure. */
-	function fillRemoteNotes(file, slot) {
-		if (!FILE_RE.test(file || "")) return;
-		fetchText(REMOTE_BASE + file, { credentials: "omit", referrerPolicy: "no-referrer" })
-			.then(function (txt) { slot.textContent = ""; renderMarkdown(slot, txt); recenter(); })
-			.catch(function () { /* offline / any failure: the update note + local notes still show */ });
 	}
 
 	/* Render the bundled changelogs newest first, same-origin from the theme
@@ -700,9 +609,7 @@
 		jobUi = null;
 		var upd = knownUpdate();
 		if (upd) {
-			var built = buildUpdateSection(upd.version);
-			wnBody.appendChild(built.sec);
-			fillRemoteNotes(upd.file, built.slot);
+			wnBody.appendChild(buildUpdateSection(upd.version));
 		}
 		var local = document.createElement("div");
 		local.className = "cqb-wn-local";

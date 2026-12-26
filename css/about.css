@@ -173,13 +173,6 @@
 	color: var(--qb-foreground);
 }
 
-/* The remote notes slot sits below the instructions, hairline-separated. */
-#cqbWhatsNew .cqb-wn-remote:not(:empty) {
-	margin-top: 10px;
-	padding-top: 10px;
-	border-top: 1px solid color-mix(in srgb, var(--qb-primary) 24%, var(--qb-border));
-}
-
 /* ============================================================
  * Quiet update dot on the Help button -- a small tint mark, never a bar.
  * ============================================================ */
